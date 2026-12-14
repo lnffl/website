@@ -217,7 +217,7 @@ if os.path.exists('data/raw_watch.json'):
                     if fid not in franchise_meta or wy not in franchise_meta[fid]:
                         continue
                     lineups[fid] = [[p[0] for p in f[5] if p[1] == 1], [p[0] for p in f[5] if p[1] != 1]]
-    rel = {p for v in lineups.values() for side in v for p in side} | {r[0] for r in pweeks if r[1] == int(wy)}
+    rel = {p for v in lineups.values() for side in v for p in side} | {p for v in (rw.get('rosters') or {}).values() for p in v} | {r[0] for r in pweeks if r[1] == int(wy)}
     BAD = ('Out', 'IR', 'Susp', 'Doubt', 'Holdout')
     reps = inj.get('reports', {})
     status = {}
@@ -229,7 +229,13 @@ if os.path.exists('data/raw_watch.json'):
         status[w] = {p: v for p, v in src.items() if p in rel and v[0].startswith(BAD)}
         if w == cw:  # questionable players matter for next week's lineups
             status[w].update({p: v for p, v in src.items() if p in rel and v[0].startswith('Quest')})
-    watch = {'y': int(wy), 'cw': cw, 'lineups': lineups, 'proj': {p: v for p, v in (proj.get('p') or {}).items() if p in rel},
+    # next week's submitted lineups are private (they come from the commissioner's push into Supabase), so they stay
+    # out of the page; the Playoff Simulator rates teams from their public rosters instead (older pulls had none, so
+    # fall back to the players in the lineups, which is the same squad)
+    rosters = {fmap(wy, f): pids for f, pids in (rw.get('rosters') or {}).items() if fmap(wy, f) in franchise_meta and wy in franchise_meta[fmap(wy, f)]}
+    if not rosters:
+        rosters = {fid: st + bn for fid, (st, bn) in lineups.items()}
+    watch = {'y': int(wy), 'cw': cw, 'lineups': {}, 'rosters': rosters, 'proj': {p: v for p, v in (proj.get('p') or {}).items() if p in rel},
              'inj': status, 'byes': inj.get('byes', {}), 'live_ts': inj.get('live', {}).get('ts'), 'pulled': (rw.get('inj') or {}).get('pulled')}
 RULES = json.load(open('data/raw_rules.json')) if os.path.exists('data/raw_rules.json') else {}
 json.dump({'watch': watch, 'rules': RULES, 'seasons': seasons, 'games': games, 'pweeks': pweeks, 'franchises': franchise_meta,

@@ -40,7 +40,7 @@ if LINEUPS_ONLY:
             # keep the lineups, drop any live scores
             D['weeks'][i] = {'w': cw, 'm': [[m[0], [[f[0], None, '', f[3], None, [[p[0], p[1], None] for p in f[5]]] for f in m[1]]] for m in new['m']]}
     save('data/lnffl_mfl.json', d)
-    w = {'year': int(y), 'proj': src.get('proj')}
+    w = {'year': int(y), 'proj': src.get('proj'), 'rosters': src.get('rosters')}
     w['inj'] = inj if inj is not None else (load('data/raw_watch.json').get('inj') if os.path.exists('data/raw_watch.json') else None)
     save('data/raw_watch.json', w)
     print('lineups-only: week', cw, 'lineups, projections and injuries updated; results untouched')
@@ -69,7 +69,7 @@ t = load('data/raw_transactions.json'); t[y] = src['tx']; save('data/raw_transac
 done = sum(1 for w in src['weeks'] if any(f[1] is not None for m in w['m'] for f in m[1]))
 print(f'merged {y}: {done} weeks with scores, {len(src["tx"])} transactions, {new} new players')
 
-w = {'year': int(y), 'proj': src.get('proj')}
+w = {'year': int(y), 'proj': src.get('proj'), 'rosters': src.get('rosters')}
 if os.path.exists('data/raw_watch.json'):
     old = load('data/raw_watch.json')
     if inj is None:

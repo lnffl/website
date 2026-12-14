@@ -125,7 +125,7 @@ const BK = (() => {
     /* a player can be on one roster per conference, so 'still on the team' is judged within the team's conference */
     const LATEST = {}; { const lw = {}; for (const r of PW) { if (r.y !== CUR) continue; const k = r.pid + '|' + confOf(r.fid, CUR); if (lw[k] == null || r.w > lw[k]) { lw[k] = r.w; LATEST[k] = r.fid; } } }
     if (useProj) for (const f of T) {
-      let pids = (W.lineups?.[f] || [[], []]).flat();
+      let pids = [...(W.rosters?.[f] || [])];
       if (!pids.length) { /* no lineup in yet: the roster is everyone on the team in its last three weeks who hasn't since turned up elsewhere */
         const last = Math.max(0, ...PW.filter(r => r.y === CUR && r.fid === f).map(r => r.w));
         pids = [...new Set(PW.filter(r => r.y === CUR && r.fid === f && r.w >= last - 2).map(r => r.pid))].filter(pid => LATEST[pid + '|' + confOf(f, CUR)] === f); }

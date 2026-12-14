@@ -40,6 +40,13 @@ export async function pullLeague({ year = YEAR, league = LEAGUE, fetchImpl, slee
       arr(f.player).map(p => [p.id, p.status === 'starter' ? 1 : 0, p.score ?? null])])]);
     weeks.push({ w, m });
   }
+  /* unplayed weeks: without a login MFL lists no matchups, so take the fixtures from the public schedule */
+  const sch = arr(((await get('TYPE=schedule')).schedule || {}).weeklySchedule);
+  for (const wk of weeks) {
+    if (wk.m.length) continue;
+    const s = sch.find(x => +x.week === wk.w);
+    wk.m = arr(s?.matchup).map(x => [wk.w <= +lg.lastRegularSeasonWeek ? '1' : '0', arr(x.franchise).map(f => [f.id, null, '', f.isHome || '0', null, []])]);
+  }
   /* the next week to be played (no scores yet): add MFL's projections for it */
   const nextW = (weeks.find(w => w.m.length && w.m.every(m => m[1].every(f => f[1] == null)))
     || weeks.find(w => !w.m.length && w.w > (latestScoredWeek(weeks) || 0)) || {}).w || null;

@@ -34,3 +34,13 @@ def test_site_data_matches_golden():
     assert sorted(site) == sorted(golden)
     for k in golden:
         assert site[k] == golden[k], f'site data changed: {k}'
+
+
+def test_no_private_lineups():
+    """next week's submitted lineups are private (MFL hides them without a login): never in the public page"""
+    site = build()
+    assert site['watch'].get('lineups') == {}
+    assert site['watch'].get('rosters'), 'public rosters replace them for the Playoff Simulator'
+    subprocess.run([sys.executable, '-I', '-X', 'utf8', 'assemble.py'], cwd=ROOT, check=True, capture_output=True)
+    with open(os.path.join(ROOT, 'lnffl.html'), encoding='utf-8') as f:
+        assert '"lineups":{"' not in f.read()

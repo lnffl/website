@@ -36,6 +36,7 @@ const TABLE = {
   transactions: { transactions: { transaction: [{ type: 'TRADE', timestamp: '5', franchise: '0001', franchise2: '0002', franchise1_gave_up: 'a,', franchise2_gave_up: 'b,' },
                                                 { type: 'FREE_AGENT', timestamp: '6', franchise: '0001', transaction: '|1,' }, { type: 'LOCK', timestamp: '7' }] } },
   players: { players: { player: [{ id: '10700', name: 'Allen, Josh', position: 'QB', team: 'BUF' }] } },
+  schedule: { schedule: { weeklySchedule: [{ week: '1', matchup: [] }, { week: '2', matchup: { franchise: [{ id: '0002', isHome: '0' }, { id: '0001', isHome: '1' }] } }] } },
   rosters: { rosters: { franchise: [{ id: '0001', player: [{ id: '10700' }, { id: '11244' }] }, { id: '0002', player: { id: '12437' } }] } },
 };
 
@@ -46,7 +47,8 @@ test('pullLeague returns the same shape as update2026.js, plus rosters', async (
   assert.equal(out.weeks.length, 2);
   assert.deepEqual(out.league.franchises[0], { id: '0001', name: 'Airdrie Seahawks', owner: 'Euan Craig', div: '04', icon: 'x.png' });
   assert.deepEqual(out.weeks[0].m[0], ['1', [['0001', '101.5', 'W', '1', '120', [['10700', 1, '20'], ['11244', 0, '3']]], ['0002', '90', 'L', '0', null, [['12437', 1, '9']]]]]);
-  assert.deepEqual(out.weeks[1].m, []);
+  /* unplayed week: MFL lists no matchups without a login, so fixtures come from the public schedule */
+  assert.deepEqual(out.weeks[1].m, [['0', [['0002', null, '', '0', null, []], ['0001', null, '', '1', null, []]]]]);
   assert.deepEqual(out.proj, { w: 2, p: { '10700': 18 } });
   assert.deepEqual(out.draft, [[['01', '01', '0002', '17059', '1']]]);
   assert.equal(out.tx.length, 2);
