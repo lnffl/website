@@ -112,3 +112,8 @@ test('lineupsOnlyNeeded is true while the last scored week is unfinished', async
   const { fetchImpl } = fakeMfl({ 'nflSchedule:13': sched([1000, '0'], [2000, '600']), 'nflSchedule:14': sched([9000, '3600']) });
   assert.equal(await lineupsOnlyNeeded({ year: 2026, latest: 13, endWeek: 18, fetchImpl, sleep: noSleep, now: 3000 }), true);
 });
+
+test('an MFL error message sent as a normal reply stops the pull instead of blanking that week', async () => {
+  const { fetchImpl } = fakeMfl({ league: LEAGUE, 'weeklyResults:1': { error: { $t: 'Database temporarily unavailable' } }, weeklyResults: { weeklyResults: {} } });
+  await assert.rejects(pullLeague({ fetchImpl, sleep: noSleep }), /MFL error.*Database temporarily unavailable/);
+});

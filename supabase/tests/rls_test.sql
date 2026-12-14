@@ -14,13 +14,16 @@ insert into members (email, name, franchise_id, role) values
 insert into award_seasons (season, closes_at) values (1999, now() - interval '1 day') on conflict (season) do update set closes_at = excluded.closes_at;
 insert into lineup_push (season, week, franchise_id, starters, bench) values (2026, 15, '0001', '{1,2}', '{3}');
 insert into cap (id, doc) values ('t-1', '{"player":"Test"}');
+insert into award_ballots (user_id, season, award, pick) values ('00000000-0000-0000-0000-0000000000b1', 1999, 'roy', '10700');
 update settings set value = '"2099-01-01T00:00:00Z"' where key = 'lineup_watch_public_from';
 
--- the hook: only listed emails may create an account
+-- the hook: only listed emails may create an account (run as the role Supabase Auth calls it with)
+set local role supabase_auth_admin;
 do $$ begin
   if public.before_user_created('{"user":{"email":"Member@LNFFL.test"}}'::jsonb) <> '{}'::jsonb then raise exception 'FAIL hook: listed email refused'; end if;
   if (public.before_user_created('{"user":{"email":"outsider@lnffl.test"}}'::jsonb)->'error'->>'http_code') <> '403' then raise exception 'FAIL hook: unlisted email allowed'; end if;
 end $$;
+reset role;
 
 -- ===== signed out (anon) =====
 set local role anon;
@@ -58,7 +61,10 @@ do $$ begin
   begin insert into award_ballots (season, award, pick) values (2026, 'mvp', 'x'); raise exception 'FAIL member: voted in a season not yet open'; exception when insufficient_privilege or foreign_key_violation then null; end;
   begin insert into award_ballots (user_id, season, award, pick) values ('00000000-0000-0000-0000-0000000000a1', 2025, 'roy', 'x'); raise exception 'FAIL member: voted as someone else'; exception when insufficient_privilege then null; end;
   begin insert into award_ballots (season, award, pick) values (2025, 'best', 'x'); raise exception 'FAIL member: unknown award'; exception when check_violation then null; end;
+  begin insert into award_ballots (season, award, pick) values (2025, 'coy', '"><img src=x onerror=alert(1)>'); raise exception 'FAIL member: unsafe pick text accepted'; exception when check_violation then null; end;
+  update award_ballots set season = 2025 where season = 1999;
   insert into hof_ballots (class, picks) values (2026, '{p:1,c:mark}');
+  begin update hof_ballots set picks = '{p:9,p:9,p:9}' where class = 2026; raise exception 'FAIL member: duplicate hof picks'; exception when check_violation then null; end;
   begin insert into hof_ballots (class, picks) values (2026, '{a,b,c,d,e,f}') on conflict (user_id, class) do update set picks = excluded.picks; raise exception 'FAIL member: 6 hof picks'; exception when check_violation then null; end;
   if (select count(*) from award_tally() where season = 2025 and award = 'mvp' and pick = '13589' and votes = 1) <> 1 then raise exception 'FAIL member: tally wrong'; end if;
   if (select ballots from hof_tally() where class = 2026 limit 1) <> 1 then raise exception 'FAIL member: hof tally wrong'; end if;
@@ -70,6 +76,10 @@ do $$ begin
     if found then raise exception 'FAIL member: changed settings'; end if; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+do $$ begin
+  if (select count(*) from award_ballots where season = 1999) <> 1 then raise exception 'FAIL member: moved a vote out of a closed season'; end if;
+end $$;
 
 -- another member can't see this member's ballot
 set local role authenticated;

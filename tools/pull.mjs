@@ -22,7 +22,10 @@ function getter({ year, league, fetchImpl = fetch, sleep = realSleep, host = HOS
       const r = await fetchImpl(url, { headers: { 'User-Agent': UA } });
       if (r.status === 429) { await sleep(2500 * (i + 1)); continue; }
       if (!r.ok) throw new Error(`MFL ${r.status}: ${q}`);
-      const j = await r.json(); await sleep(gap); return j;
+      const j = await r.json();
+      /* MFL sometimes answers an error with status 200: never treat that as an empty result */
+      if (j && j.error) throw new Error('MFL error for ' + q + ': ' + (j.error.$t || JSON.stringify(j.error)));
+      await sleep(gap); return j;
     }
     throw new Error('rate limited: ' + q);
   };

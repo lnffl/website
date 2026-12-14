@@ -89,3 +89,16 @@ test('Hall of Fame ballot saves the picks for the class', async () => {
     assert.equal(row.class, 2026); assert.equal(row.picks.length, 2);
   } finally { await p.close2(); }
 });
+
+test('a crafted pick from the database is shown as text, never run as HTML', async () => {
+  const bad = '"><img id=pwn src=x onerror="window.__pwned=1">';
+  const tally = ['mvp', 'flop', 'coy'].map(award => ({ season: 2025, award, pick: bad, votes: 1 }));
+  const p = await openSite({ hash: 'awards-results', ...asMember, api: awardsApi({ tally, inductees: [{ class: 2026, pick: 'p:' + bad, pct: 1 }] }) });
+  try {
+    await p.waitForTimeout(300);
+    assert.equal(await p.$('#pwn'), null);
+    await p.evaluate(() => { location.hash = 'awards-hof'; }); await p.waitForTimeout(400);
+    assert.equal(await p.$('#pwn'), null);
+    assert.equal(await p.evaluate(() => window.__pwned), undefined);
+  } finally { await p.close2(); }
+});

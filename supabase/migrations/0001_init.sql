@@ -20,11 +20,17 @@ create table public.award_seasons (season int primary key, closes_at timestamptz
 insert into public.award_seasons (season)
   select s from generate_series(2009, 2025) s where s <> 2010;   -- no 2010 season in the league's records
 
+-- a pick is a player id, franchise id, coach slug or p:/c: Hall of Fame id: never free text, so it can't carry HTML
+create function public.pick_ok(p text) returns boolean language sql immutable as $$ select p ~ '^[A-Za-z0-9:_.-]{1,60}$' $$;
+-- Hall of Fame picks: each one safe, none repeated (one vote per nominee per ballot)
+create function public.picks_ok(ps text[]) returns boolean language sql immutable as $$
+  select coalesce(bool_and(public.pick_ok(x)), false) and count(*) = count(distinct x) from unnest(ps) x $$;
+
 create table public.award_ballots (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   season int not null references public.award_seasons (season),
   award text not null check (award in ('mvp', 'roy', 'coy', 'flop')),
-  pick text not null,
+  pick text not null check (public.pick_ok(pick)),
   updated_at timestamptz not null default now(),
   primary key (user_id, season, award)
 );
@@ -36,7 +42,7 @@ insert into public.hof_classes (class) values (2026);
 create table public.hof_ballots (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   class int not null references public.hof_classes (class),
-  picks text[] not null check (cardinality(picks) between 1 and 5),
+  picks text[] not null check (cardinality(picks) between 1 and 5 and public.picks_ok(picks)),
   updated_at timestamptz not null default now(),
   primary key (user_id, class)
 );
@@ -138,12 +144,12 @@ create policy award_ballots_own_read on public.award_ballots for select to authe
 create policy award_ballots_vote on public.award_ballots for insert to authenticated
   with check (user_id = auth.uid() and is_member() and season_open(season));
 create policy award_ballots_change on public.award_ballots for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid() and is_member() and season_open(season));
+  using (user_id = auth.uid() and season_open(season)) with check (user_id = auth.uid() and is_member() and season_open(season));
 create policy hof_ballots_own_read on public.hof_ballots for select to authenticated using (user_id = auth.uid());
 create policy hof_ballots_vote on public.hof_ballots for insert to authenticated
   with check (user_id = auth.uid() and is_member() and hof_open(class));
 create policy hof_ballots_change on public.hof_ballots for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid() and is_member() and hof_open(class));
+  using (user_id = auth.uid() and hof_open(class)) with check (user_id = auth.uid() and is_member() and hof_open(class));
 
 create policy cap_read on public.cap for select to anon, authenticated using (true);
 create policy cap_admin on public.cap for all to authenticated using (is_admin()) with check (is_admin());
@@ -161,6 +167,7 @@ revoke delete on public.award_ballots, public.hof_ballots from authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.is_member(), public.is_admin(), public.season_open(int), public.hof_open(int),
   public.lineup_watch_visible(), public.award_tally(), public.hof_tally(), public.hof_inductees() to anon, authenticated;
-grant execute on function public.my_ballots() to authenticated;
+grant execute on function public.my_ballots(), public.pick_ok(text), public.picks_ok(text[]) to authenticated;
+grant usage on schema public to supabase_auth_admin;
 grant execute on function public.before_user_created(jsonb) to supabase_auth_admin;
 grant select on public.members to supabase_auth_admin;

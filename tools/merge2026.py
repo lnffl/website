@@ -46,6 +46,11 @@ if LINEUPS_ONLY:
     print('lineups-only: week', cw, 'lineups, projections and injuries updated; results untouched')
     sys.exit(0)
 
+scored = lambda ws: sum(1 for w in ws if any(f[1] is not None for m in w['m'] for f in m[1]))
+have = scored(d['D'].get(y, {}).get('weeks', []))
+if scored(src['weeks']) < have:
+    sys.exit(f'refusing to merge: the pull has fewer scored weeks ({scored(src["weeks"])}) than the site already holds ({have})')
+
 D = d['D'].setdefault(y, {'L': 66918})
 lg = src['league']
 old = D.get('league', {})

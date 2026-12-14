@@ -10,4 +10,4 @@ create function auth.jwt() returns jsonb language sql stable as $$
 create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub', '')::uuid $$;
 grant usage on schema auth to anon, authenticated, supabase_auth_admin;
 grant execute on all functions in schema auth to anon, authenticated, supabase_auth_admin;
-grant usage on schema public to anon, authenticated, supabase_auth_admin;
+grant usage on schema public to anon, authenticated;

@@ -191,14 +191,14 @@ for (const [id,[name,pos,team]] of Object.entries(DB.players)) {
   P[id] = {id, name:n, pos: pos||'', nfl: team||''};
 }
 const pname = id => P[id]?.name || `Player #${id}`;
-const plink = id => `<a href="#player-${id}">${esc(pname(id))}</a>`;
+const plink = id => `<a href="#player-${esc(id)}">${esc(pname(id))}</a>`;
 
 /* ---------- franchises ---------- */
 const F = DB.franchises; // fid -> year -> {name, owner, div, conf, icon}
 const fyears = fid => Object.keys(F[fid]||{}).map(Number).sort((a,b)=>a-b);
 const fname = (fid, y) => { const m=F[fid]; if(!m) return fid; if (y && m[y]) return m[y].name; const ys=fyears(fid); return m[ys[ys.length-1]].name; };
 const fowner = (fid, y) => { const m=F[fid]; if(!m) return ''; if (y && m[y] && m[y].owner) return m[y].owner; if (y) return ''; const ys=fyears(fid).reverse(); for(const yy of ys) if(m[yy].owner) return m[yy].owner; return ''; };
-const flink = (fid, y) => `<a href="#team-${fid}">${esc(fname(fid,y))}</a>`;
+const flink = (fid, y) => `<a href="#team-${esc(fid)}">${esc(fname(fid,y))}</a>`;
 
 /* ---------- games ---------- */
 const G = DB.games.map(([y,w,a,pa,b,pb,t,h]) => ({y,w,a,pa,b,pb,t,h}));

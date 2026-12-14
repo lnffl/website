@@ -26,8 +26,9 @@ Every step here is done by the commissioner in the LNFFL accounts (never The Leg
    <p>Or enter this code on the site: <b>{{ .Token }}</b></p>
    ```
    The code is for phones, where the link can open in a different browser from the one that asked for it.
-5. Authentication > URL Configuration: Site URL `https://www.lnffl.com`. Redirect URLs `https://www.lnffl.com/**`
-   and `https://*.vercel.app/**`.
+5. Authentication > URL Configuration: Site URL `https://www.lnffl.com`. Redirect URLs: `https://www.lnffl.com/**`
+   only. Don't add `*.vercel.app`: anyone can host a page there, and a sign-in link sent to it would hand them
+   that member's login. (Signing in therefore only works on www.lnffl.com, not on Vercel preview addresses.)
 6. Project Settings > API: copy the **Project URL** and the **anon public** key (never the service_role key).
 
 ## 3. Vercel (LNFFL account)
