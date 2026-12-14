@@ -10,3 +10,4 @@ migration/
 .env*
 .superpowers/
 .vercel/
+tests/.site-test.html

@@ -1,0 +1,57 @@
+/* Builds lnffl.html once with test Supabase settings and opens it in Playwright with the Supabase CDN and API stubbed,
+   so the page's online features can be tested without a network or a real project. */
+import { execFileSync } from 'node:child_process';
+import { readFileSync, copyFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)), '..');
+export const SB_URL = 'https://test.supabase.co';
+const UMD = readFileSync(path.join(path.dirname(require.resolve('@supabase/supabase-js/package.json')), 'dist/umd/supabase.js'));
+
+let built = null;
+export function buildSite() {
+  if (built) return built;
+  const py = process.env.PYTHON || 'python';
+  for (const s of ['build.py', 'yahoo.py']) execFileSync(py, ['-I', '-X', 'utf8', s], { cwd: ROOT, stdio: 'ignore' });
+  execFileSync(py, ['-I', '-X', 'utf8', 'assemble.py'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, SUPABASE_URL: SB_URL, SUPABASE_ANON_KEY: 'anon-test-key', LNFFL_SKIP_ODDS: '1' } });
+  built = path.join(ROOT, 'tests', '.site-test.html');
+  copyFileSync(path.join(ROOT, 'lnffl.html'), built);
+  return built;
+}
+
+/* a signed-in session in supabase-js's storage format */
+export function session(email, id = '00000000-0000-0000-0000-0000000000b1') {
+  const now = Math.floor(Date.now() / 1000);
+  return { access_token: 'h.' + Buffer.from(JSON.stringify({ sub: id, email, exp: now + 3600, role: 'authenticated' })).toString('base64url') + '.s',
+    token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r',
+    user: { id, aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } };
+}
+
+/* api(route, request) -> {status, json} | undefined. Records every Supabase request in page.sbCalls. */
+export async function openSite({ hash = 'home', signedIn = null, api = () => undefined } = {}) {
+  const file = buildSite();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(5000); page.errors = []; page.sbCalls = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED|net::/.test(m.text())) page.errors.push(m.text()); });
+  await page.route(/^https:\/\/fonts\./, r => r.abort());
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\//, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: UMD }));
+  await page.route(SB_URL + '/**', async r => {
+    const req = r.request(); const u = new URL(req.url());
+    let body = null; try { body = req.postDataJSON(); } catch {}
+    const call = { method: req.method(), path: u.pathname, query: Object.fromEntries(u.searchParams), body, headers: req.headers() };
+    page.sbCalls.push(call);
+    const res = api(call) ?? { status: 200, json: [] };
+    await r.fulfill({ status: res.status || 200, contentType: 'application/json', body: JSON.stringify(res.json ?? []) });
+  });
+  if (signedIn) await page.addInitScript(s => localStorage.setItem('sb-test-auth-token', s), JSON.stringify(signedIn));
+  await page.goto(pathToFileURL(file).href + '#' + hash);
+  await page.waitForTimeout(600);
+  page.close2 = () => browser.close();
+  return page;
+}

@@ -5,10 +5,11 @@
   "scripts": {
     "build": "python -I -X utf8 build.py && python -I -X utf8 yahoo.py && python -I -X utf8 assemble.py",
     "check": "node check2.js",
-    "test": "node --test tests/*.test.mjs && python -m pytest tests -q"
+    "test": "node --test tests/*.test.mjs tests/*.spec.mjs && python -m pytest tests -q"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@supabase/supabase-js": "^2.120.0",
     "playwright": "^1.49.0"
   }
 }
