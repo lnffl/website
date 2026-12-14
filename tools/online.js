@@ -96,4 +96,120 @@ document.addEventListener('click', async e => {
   if (ON.sb) await ON.sb.auth.signOut();
   ON.user = null; ON.member = null; onRerender();
 });
+/* ---------- Admin page (#admin): commissioner only; the database refuses these writes from anyone else ---------- */
+const ADM = { loaded: false, members: [], seasons: {}, hof: {}, lwFrom: null, msg: {}, capAdded: 0 };
+async function admLoad() {
+  const [m, s, h, st] = await Promise.all([ON.sb.from('members').select('email,name,franchise_id,role').order('name'),
+    ON.sb.from('award_seasons').select('season,closes_at'), ON.sb.from('hof_classes').select('class,closes_at'), ON.sb.from('settings').select('key,value')]);
+  ADM.members = m.data || [];
+  ADM.seasons = Object.fromEntries((s.data || []).map(r => [String(r.season), r.closes_at]));
+  ADM.hof = Object.fromEntries((h.data || []).map(r => [String(r.class), r.closes_at]));
+  ADM.lwFrom = (st.data || []).find(r => r.key === 'lineup_watch_public_from')?.value || null;
+  ADM.loaded = true;
+}
+const admMsg = k => `<p class="note" id="adm-${k}-msg" role="status">${esc(ADM.msg[k] || '')}</p>`;
+const admDay = s => s ? String(s).slice(0, 10) : '';
+function viewAdmin() {
+  if (!ADM.loaded) { admLoad().then(() => { if (location.hash === '#admin') onRerender(); }); return `<div><h1>Admin</h1><p class="note banner">Loading…</p></div>`; }
+  const cur = Object.keys(F).filter(f => F[f][CUR]).sort((a, b) => fname(a, CUR).localeCompare(fname(b, CUR)));
+  const done = YEARS.filter(y => seasonDone(y)).map(String);
+  const unopened = done.filter(y => !(y in ADM.seasons)).reverse();
+  const lwPublic = ADM.lwFrom && new Date(ADM.lwFrom) <= Date.now();
+  return `<div><h1>Admin</h1><p class="sub">Commissioner tools. Every change here is checked by the database against your admin login.</p></div>
+  <section id="adm-members"><h2>Members</h2><p class="note">Only these emails can sign in. Members vote in the awards and see the results.</p>
+  ${table([{ h: 'Name', l: 1, v: r => r.name }, { h: 'Email', l: 1, v: r => r.email }, { h: 'Franchise', l: 1, v: r => r.franchise_id ? fname(r.franchise_id, CUR) : '' }, { h: 'Role', l: 1, v: r => r.role },
+    { h: '', l: 1, v: r => r.email, f: r => r.email === ON.member?.email ? '' : `<button type="button" data-adm="remove" data-email="${esc(r.email)}">Remove</button>` }], ADM.members, { sort: 0, dir: 1 })}
+  <form data-adm="addmember" class="ctrl"><input name="email" type="email" placeholder="Email" required> <input name="name" placeholder="Name" required>
+  <select name="franchise_id"><option value="">Franchise</option>${cur.map(f => `<option value="${f}">${esc(fname(f, CUR))}</option>`).join('')}</select>
+  <select name="role"><option value="member">Member</option><option value="admin">Admin</option></select> <button type="submit">Add member</button></form>${admMsg('members')}</section>
+  <section><h2>Award Voting</h2><p class="note">Voting stays open until the close date (end of that day, UK). Clear a date to reopen.</p>
+  ${Object.keys(ADM.seasons).sort().reverse().map(y => `<div class="ctrl"><b>${y}</b> <input type="date" data-adm-close="${y}" value="${admDay(ADM.seasons[y])}"> <button type="button" data-adm="saveclose" data-season="${y}">Save</button> <button type="button" data-adm="clearclose" data-season="${y}">Clear</button> <span class="note">${ADM.seasons[y] ? (new Date(ADM.seasons[y]) > Date.now() ? 'open' : 'closed') : 'open, no close date'}</span></div>`).join('')}
+  ${unopened.length ? `<p>${unopened.map(y => `<button type="button" data-adm="openseason" data-season="${y}">Open voting for ${y}</button>`).join(' ')}</p>` : ''}${admMsg('voting')}</section>
+  <section><h2>Lineup Watch</h2><p>${lwPublic ? 'Public: everyone sees Lineup Watch.' : `Admin only until ${ADM.lwFrom ? esc(new Date(ADM.lwFrom).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })) : 'further notice'}.`}</p>
+  <div class="ctrl"><button type="button" data-adm="lwnow">Make public now</button> <label>Admin only until <input type="date" id="adm-lwdate" value="${admDay(lwPublic ? '' : ADM.lwFrom)}"></label> <button type="button" data-adm="lwuntil">Save</button></div>${admMsg('lw')}
+  <h3>Next week's lineups</h3><p class="note">Paste the output of tools/push_lineups.js (run in your logged-in MFL tab).</p>
+  <form data-adm="lineups"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Save lineups</button></form>${admMsg('lineups')}</section>
+  <section><h2>Cap Sync</h2><p class="note">See tools/CAP_RUNBOOK.md. Paste import.json from capsync.py.</p>
+  <form data-adm="capimport"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Import drops</button></form>${admMsg('cap')}
+  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>`;
+}
+function admSay(k, text) { ADM.msg[k] = text; const el = document.getElementById(`adm-${k}-msg`); if (el) el.textContent = text; }
+async function admRefresh() { await admLoad(); onRerender(); }
+async function admCapStatus(cleared, note) {
+  const doc = { checked: Math.floor(Date.now() / 1000), added: ADM.capAdded, cleared, note: note || '' };
+  const { error } = await ON.sb.from('cap_status').upsert({ id: 1, doc }, { onConflict: 'id' });
+  admSay('capstatus', error ? `Not saved: ${error.message}` : `Status saved: ${doc.added} added, ${cleared} cleared.`);
+  if (!error) ADM.capAdded = 0;
+}
+const capSame = (a, b) => ['player', 'salary', 'years', 'amount'].every(k => String(a?.[k]) === String(b?.[k]) || Number(a?.[k]) === Number(b?.[k]) && a?.[k] != null);
+async function admSubmit(f) {
+  const k = f.dataset.adm;
+  if (k === 'addmember') {
+    const row = { email: f.email.value.trim().toLowerCase(), name: f.name.value.trim(), franchise_id: f.franchise_id.value || null, role: f.role.value };
+    const { error } = await ON.sb.from('members').insert(row);
+    ADM.msg.members = error ? `Not added: ${error.message}` : `${row.name} added. They can now sign in with ${row.email}.`;
+    return admRefresh();
+  }
+  if (k === 'lineups') {
+    let d; try { d = JSON.parse(f.querySelector('textarea').value); } catch { return admSay('lineups', 'That isn\'t valid JSON.'); }
+    const at = new Date().toISOString();
+    const rows = Object.entries(d.lineups || {}).map(([fid, [st, bn]]) => ({ season: +d.season, week: +d.week, franchise_id: fid, starters: st || [], bench: bn || [], pushed_at: at }));
+    if (!rows.length || !d.season || !d.week) return admSay('lineups', 'No lineups found in that text.');
+    const { error } = await ON.sb.from('lineup_push').upsert(rows, { onConflict: 'season,week,franchise_id' });
+    return admSay('lineups', error ? `Not saved: ${error.message}` : `${rows.length} lineups saved for week ${d.week}.`);
+  }
+  if (k === 'capimport') {
+    let d; try { d = JSON.parse(f.querySelector('textarea').value); } catch { return admSay('cap', 'That isn\'t valid JSON.'); }
+    const rows = (d.rows || []).filter(r => r && r.id && r.doc);
+    if (!rows.length) return admSay('cap', 'No drops found in that text.');
+    const { data: have, error: e1 } = await ON.sb.from('cap').select('id,doc').in('id', rows.map(r => r.id));
+    if (e1) return admSay('cap', `Couldn't check the ledger: ${e1.message}`);
+    const by = Object.fromEntries((have || []).map(r => [r.id, r.doc]));
+    const add = rows.filter(r => !(r.id in by)), same = rows.filter(r => r.id in by && capSame(by[r.id], r.doc)), clash = rows.filter(r => r.id in by && !capSame(by[r.id], r.doc));
+    if (add.length) { const { error } = await ON.sb.from('cap').insert(add.map(r => ({ id: r.id, doc: r.doc }))); if (error) return admSay('cap', `Not saved: ${error.message}`); }
+    ADM.capAdded += add.length;
+    return admSay('cap', `${add.length} added, ${same.length} already recorded.${clash.length ? ` Recorded with different values (don't clear these in MFL): ${clash.map(r => r.id).join(', ')}.` : ''} Confirmed: ${[...add, ...same].map(r => r.id).join(', ') || 'none'}.`);
+  }
+  if (k === 'capstatus') return admCapStatus(+f.cleared.value || 0, f.note.value.trim());
+}
+async function admClick(b) {
+  const k = b.dataset.adm, y = b.dataset.season;
+  if (k === 'remove') {
+    if (!confirm(`Remove ${b.dataset.email}? They won't be able to sign in or vote.`)) return;
+    const { error } = await ON.sb.from('members').delete().eq('email', b.dataset.email);
+    ADM.msg.members = error ? `Not removed: ${error.message}` : `${b.dataset.email} removed.`;
+    return admRefresh();
+  }
+  if (k === 'saveclose' || k === 'clearclose') {
+    const day = k === 'saveclose' ? document.querySelector(`[data-adm-close="${y}"]`).value : '';
+    if (k === 'saveclose' && !day) return admSay('voting', 'Pick a date first.');
+    const { error } = await ON.sb.from('award_seasons').update({ closes_at: day ? `${day}T23:59:59+00:00` : null }).eq('season', +y);
+    ADM.msg.voting = error ? `Not saved: ${error.message}` : day ? `${y} voting closes at the end of ${day}.` : `${y} voting has no close date.`;
+    if (typeof awReset === 'function') awReset();
+    return admRefresh();
+  }
+  if (k === 'openseason') {
+    const { error } = await ON.sb.from('award_seasons').insert({ season: +y });
+    ADM.msg.voting = error ? `Not opened: ${error.message}` : `Voting for ${y} is open.`;
+    if (typeof awReset === 'function') awReset();
+    return admRefresh();
+  }
+  if (k === 'lwnow' || k === 'lwuntil') {
+    const day = k === 'lwuntil' ? document.getElementById('adm-lwdate').value : '';
+    if (k === 'lwuntil' && !day) return admSay('lw', 'Pick a date first.');
+    const value = k === 'lwnow' ? new Date().toISOString() : `${day}T00:00:00+00:00`;
+    const { error } = await ON.sb.from('settings').upsert({ key: 'lineup_watch_public_from', value }, { onConflict: 'key' });
+    ADM.msg.lw = error ? `Not saved: ${error.message}` : k === 'lwnow' ? 'Lineup Watch is public.' : `Lineup Watch is admin only until ${day}.`;
+    if (typeof lwReset === 'function') lwReset();
+    return admRefresh();
+  }
+  if (k === 'capnothing') { ADM.capAdded = 0; return admCapStatus(0, 'nothing new'); }
+}
+document.addEventListener('submit', e => { const f = e.target.closest('form[data-adm]'); if (!f || !onIsAdmin()) return; e.preventDefault(); admSubmit(f); });
+document.addEventListener('click', e => { const b = e.target.closest('button[data-adm]'); if (!b || !onIsAdmin()) return; e.preventDefault(); admClick(b); });
+function onRouteMore(h) {
+  if (h === 'admin') return { html: !ON.ready ? `<div><h1>Admin</h1><p class="note banner">Loading…</p></div>` : onIsAdmin() ? viewAdmin() : notFound() };
+  return null;
+}
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onInit); else setTimeout(onInit, 0);
