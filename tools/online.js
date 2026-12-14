@@ -20,12 +20,13 @@ async function onLoadMember() {
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
-  if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); onHeader(); return; }
+  if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); await lwLoad(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
   ON.ready = true; ON.readyDone();
+  await lwLoad();
   onHeader();
   ON.sb.auth.onAuthStateChange(async (ev, s) => {
     const had = ON.user?.id;
@@ -33,11 +34,32 @@ async function onInit() {
     if ((ON.user?.id || null) === (had || null) && ev !== 'SIGNED_OUT') return;
     await onLoadMember();
     if (typeof awReset === 'function') awReset();
+    lwReset(); await lwLoad();
     if (ev === 'SIGNED_IN') { const back = localStorage.getItem('lnffl_return') || (/^#(access_token|error|refresh_token)=/.test(location.hash) ? '#home' : null); localStorage.removeItem('lnffl_return'); if (back && back !== location.hash) { location.hash = back; return; } }
     onRerender();
   });
   if (typeof onAfterInit === 'function') onAfterInit();
   onRerender();
+}
+
+/* ---------- Lineup Watch: admin only until settings.lineup_watch_public_from, then everyone ---------- */
+const LWS = { visible: false, started: false };
+const lwVisible = () => LWS.visible;
+function lwReset() { LWS.started = false; }
+async function lwLoad() {
+  if (LWS.started) return; LWS.started = true;
+  LWS.visible = false;
+  if (ON.sb) {
+    const { data } = await ON.sb.from('settings').select('key,value').eq('key', 'lineup_watch_public_from').maybeSingle();
+    LWS.visible = onIsAdmin() || !!(data?.value && new Date(data.value) <= Date.now());
+  }
+  document.body.classList.toggle('lw-hidden', !LWS.visible);
+  const W = DB.watch;
+  if (!LWS.visible || !W?.cw) return;
+  const { data: rows } = await ON.sb.from('lineup_push').select('franchise_id,starters,bench,pushed_at').eq('season', W.y).eq('week', W.cw);
+  W.lineups = Object.fromEntries((rows || []).map(r => [r.franchise_id, [r.starters || [], r.bench || []]]));
+  W.lineupsAt = (rows || []).map(r => r.pushed_at).sort().pop() || null;
+  LW = lwBuild();
 }
 
 function onHeader() {
@@ -200,7 +222,7 @@ async function admClick(b) {
     const value = k === 'lwnow' ? new Date().toISOString() : `${day}T00:00:00+00:00`;
     const { error } = await ON.sb.from('settings').upsert({ key: 'lineup_watch_public_from', value }, { onConflict: 'key' });
     ADM.msg.lw = error ? `Not saved: ${error.message}` : k === 'lwnow' ? 'Lineup Watch is public.' : `Lineup Watch is admin only until ${day}.`;
-    if (typeof lwReset === 'function') lwReset();
+    lwReset(); await lwLoad();
     return admRefresh();
   }
   if (k === 'capnothing') { ADM.capAdded = 0; return admCapStatus(0, 'nothing new'); }
