@@ -2078,9 +2078,9 @@ const HIST_TABS = [['timeline', 'Timeline'], ['rules', 'Scoring & Lineups']];
 function viewHistory(tab) { return `<div><h1>League History</h1><p class="sub">How the LNFFL got here: platforms, expansions, format and scoring changes, and every Larkybowl.</p></div><section>${tabLinks('history', HIST_TABS, tab)}</section>${tab === 'rules' ? viewRules() : viewTimeline()}`; }
 
 /* ================= AWARDS VOTING & HALL OF FAME ================= */
-/* Ballots live in the artifact's shared database: votes/<viewer id> = { awards: { <season>: {mvp, coy, roy, flop} }, hof: { <class>: [ids] } }.
-   Everyone signed in can read the tallies; each person can only write their own ballot. */
-const AW = { db: null, uid: null, ballots: [], ready: false, err: null, mine: null };
+/* Ballots live in Supabase (award_ballots, hof_ballots; see supabase/migrations). Members vote, can change a vote until the
+   season closes, and see the tallies; everyone sees the Hall of Fame inductees. */
+const AW = { ready: false, err: null, mine: null, tally: null, inductees: [], closes: {}, hofCloses: {}, flash: '' };
 const AWARDS = [['mvp', 'Most Valuable Player', 'p'], ['roy', 'Rookie of the Year', 'p'], ['coy', 'Coach of the Year', 'c'], ['flop', 'Flop of the Year', 'f']];
 const HOF_CLASS = String(CUR), HOF_MAX = 5, HOF_PCT = 0.75, HOF_MIN = 4;
 let AW_Y = String(YEARS.filter(y => seasonDone(y)).slice(-1)[0]);
@@ -2098,43 +2098,74 @@ const HOF_NOM = (() => {
   const co = CO.list.filter(c => c.seasons.length >= 5).sort((a, b) => b.champ - a.champ || b.pct - a.pct).map(c => ({ id: 'c:' + c.slug, kind: 'c', ref: c.slug, name: c.name, line: `Coach · ${c.seasons.length} seasons · ${c.w}-${c.l}${c.t ? '-' + c.t : ''} · ${c.champ} Larkybowl${c.champ === 1 ? '' : 's'}` }));
   return [...co, ...pl];
 })();
-function awTally() {
-  const t = {}; for (const b of AW.ballots) for (const [y, a] of Object.entries(b.awards || {})) for (const [k, v] of Object.entries(a || {})) if (v) { const o = ((t[y] ||= {})[k] ||= {}); o[v] = (o[v] || 0) + 1; }
-  const h = {}; for (const b of AW.ballots) for (const [c, ids] of Object.entries(b.hof || {})) { const o = h[c] ||= { n: 0, v: {} }; if (Array.isArray(ids) && ids.length) { o.n++; for (const id of ids.slice(0, HOF_MAX)) o.v[id] = (o.v[id] || 0) + 1; } }
-  return { t, h };
+function awTally() { return AW.tally || { t: {}, h: {} }; }
+function hofInductees() { return AW.inductees || []; }
+const awDate = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const awIsOpen = (closes, k) => k in closes && (!closes[k] || new Date(closes[k]) > Date.now());
+const awCanVote = y => onIsMember() && awIsOpen(AW.closes, String(y));
+const hofCanVote = () => onIsMember() && awIsOpen(AW.hofCloses, HOF_CLASS);
+function awVoteNote(y) {
+  y = String(y);
+  if (!(y in AW.closes)) return `<p class="note banner">Voting for ${y} hasn't opened yet. The commissioner opens it after the Larkybowl.</p>`;
+  const c = AW.closes[y]; if (!c) return '';
+  return new Date(c) > Date.now() ? `<p class="note">Voting for ${y} closes on ${awDate(c)}.</p>` : `<p class="note banner">Voting for ${y} closed on ${awDate(c)}. Ballots can't be changed now.</p>`;
 }
-function hofInductees() { const { h } = awTally(); const out = []; for (const [c, o] of Object.entries(h)) if (o.n >= HOF_MIN) for (const [id, n] of Object.entries(o.v)) if (n / o.n >= HOF_PCT) out.push({ id, cls: c, pct: n / o.n }); return out; }
+/* reads what this visitor may see: open seasons and Hall of Fame inductees for everyone; tallies and their own
+   ballots for members (the database returns nothing else) */
+async function awLoad() {
+  if (!ON.sb) { AW.err = onCfg() ? 'unavailable' : 'off'; AW.ready = true; return; }
+  const [se, hc, ind] = await Promise.all([ON.sb.from('award_seasons').select('season,closes_at'), ON.sb.from('hof_classes').select('class,closes_at'), ON.sb.rpc('hof_inductees')]);
+  AW.err = se.error?.message || null;
+  AW.closes = Object.fromEntries((se.data || []).map(r => [String(r.season), r.closes_at]));
+  AW.hofCloses = Object.fromEntries((hc.data || []).map(r => [String(r.class), r.closes_at]));
+  AW.inductees = (ind.data || []).map(r => ({ id: r.pick, cls: String(r.class), pct: +r.pct }));
+  AW.tally = { t: {}, h: {} }; AW.mine = null;
+  if (onIsMember()) {
+    const [t, h, m] = await Promise.all([ON.sb.rpc('award_tally'), ON.sb.rpc('hof_tally'), ON.sb.rpc('my_ballots')]);
+    for (const r of t.data || []) ((AW.tally.t[r.season] ||= {})[r.award] ||= {})[r.pick] = r.votes;
+    for (const r of h.data || []) { const o = AW.tally.h[r.class] ||= { n: r.ballots, v: {} }; o.v[r.pick] = r.votes; }
+    AW.mine = m.data || { awards: {}, hof: {} };
+  }
+  AW.ready = true;
+}
+function awReset() { AW.started = false; AW.ready = false; }
 async function awInit() {
   if (AW.started) return; AW.started = true;
-  try { const use = window.claude?.use; if (!use) throw 0; const [db, user] = await Promise.all([use('db'), use('user')]); if (!db || !user) throw 0;
-    AW.db = db; AW.uid = await user.id(); if (!AW.uid) throw 0;
-    db.collection('votes').onSnapshot(s => { AW.ballots = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); AW.mine = AW.ballots.find(b => b.id === AW.uid) || null; const first = !AW.ready; AW.ready = true; const h = location.hash; if (/^#awards/.test(h) && (first || AW.saved || !/^#awards(-vote)?$/.test(h))) { AW.saved = false; const y = scrollY; route(); scrollTo(0, y); } },
-      e => { AW.err = e?.message || 'unavailable'; if (/^#awards/.test(location.hash)) route(); });
-  } catch { AW.err = 'off'; if (/^#awards/.test(location.hash)) route(); }
+  await ON.readyP; await awLoad();
+  if (/^#awards/.test(location.hash)) onRerender();
 }
 async function awSave(patch, btn) {
-  if (!AW.db || !AW.uid) return; const cur = AW.mine || {};
-  const next = { awards: { ...(cur.awards || {}), ...(patch.awards || {}) }, hof: { ...(cur.hof || {}), ...(patch.hof || {}) }, at: Date.now() };
+  if (!ON.sb || !onIsMember()) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-  try { AW.saved = true; await AW.db.doc('votes/' + AW.uid).set(next); if (btn) btn.textContent = 'Saved'; }
-  catch (e) { if (btn) { btn.disabled = false; btn.textContent = e?.code === 'not_granted' ? 'You can view but not vote here' : 'Could not save, try again'; } }
+  const at = new Date().toISOString(); let error = null;
+  const rows = []; for (const [y, a] of Object.entries(patch.awards || {})) for (const [k, v] of Object.entries(a)) if (v) rows.push({ season: +y, award: k, pick: v, updated_at: at });
+  if (rows.length) ({ error } = await ON.sb.from('award_ballots').upsert(rows, { onConflict: 'user_id,season,award' }));
+  for (const [c, picks] of Object.entries(patch.hof || {})) {
+    if (error) break;
+    if (!picks.length) { error = { message: 'Pick at least one nominee' }; break; }
+    ({ error } = await ON.sb.from('hof_ballots').upsert({ class: +c, picks, updated_at: at }, { onConflict: 'user_id,class' }));
+  }
+  if (error) { if (btn) { btn.disabled = false; btn.textContent = /row-level|42501/.test(`${error.message} ${error.code}`) ? 'Voting has closed' : error.message === 'Pick at least one nominee' ? error.message : 'Could not save, try again'; } return; }
+  await awLoad(); AW.flash = 'Saved. You can change your vote until voting closes.'; onRerender(); AW.flash = '';
 }
-function awStatus() {
-  if (AW.err === 'off') return `<p class="note banner">Voting works when the page is opened on claude.ai while signed in. You can still browse the candidates and the Hall of Fame here.</p>`;
+function awStatus(y) {
+  if (AW.err === 'off') return `<p class="note banner">Voting isn't available on this copy of the site.</p>`;
   if (AW.err) return `<p class="note banner">Voting is unavailable right now (${esc(AW.err)}).</p>`;
   if (!AW.ready) return `<p class="note banner">Connecting to the ballot box…</p>`;
-  return `<p class="note">${AW.ballots.length} ballot${AW.ballots.length === 1 ? '' : 's'} cast so far. Everyone who can open this page sees the totals, and your ballot can only be changed by you.</p>`;
+  const n = y ? Math.max(0, ...Object.values(AW.tally.t[y] || {}).map(o => Object.values(o).reduce((s, v) => s + v, 0))) : 0;
+  return `${AW.flash ? `<p class="note banner" role="status">${esc(AW.flash)}</p>` : ''}<p class="note">${y ? `${n} ballot${n === 1 ? '' : 's'} cast for ${y} so far. ` : ''}Only members see the totals, and you can change your vote until voting closes.</p>`;
 }
 function viewAwardsVote() {
   const ys = YEARS.filter(y => seasonDone(y)).map(String).reverse(); const mine = AW.mine?.awards?.[AW_Y] || {};
-  return `<section><h2>${AW_Y} Season Awards Ballot</h2>${awStatus()}
+  const can = awCanVote(AW_Y), hcan = hofCanVote(), mineHof = AW.mine?.hof?.[HOF_CLASS] || [];
+  return `<section><h2>${AW_Y} Season Awards Ballot</h2>${awStatus(AW_Y)}${AW.ready ? awVoteNote(AW_Y) : ''}
   <div class="ctrl"><label>Season <select id="awy">${ys.map(y => `<option ${y === AW_Y ? 'selected' : ''}>${y}</option>`).join('')}</select></label></div>
-  <div class="grid2 awballot">${AWARDS.map(([k, n, kind]) => `<label class="awq"><span class="divh">${n}</span><select data-aw="${k}"><option value="">No vote</option>${awardCands(AW_Y, kind, k).map(([id, nm]) => `<option value="${esc(id)}" ${mine[k] === id ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label>`).join('')}</div>
-  <p><button type="button" class="tbtn" id="awsave" ${AW.db ? '' : 'disabled'}>${AW.mine?.awards?.[AW_Y] ? 'Update my ballot' : 'Cast my ballot'}</button></p>
+  <div class="grid2 awballot">${AWARDS.map(([k, n, kind]) => `<label class="awq"><span class="divh">${n}</span><select data-aw="${k}" ${can ? '' : 'disabled'}>${mine[k] ? '' : '<option value="">No vote</option>'}${awardCands(AW_Y, kind, k).map(([id, nm]) => `<option value="${esc(id)}" ${mine[k] === id ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label>`).join('')}</div>
+  <p><button type="button" class="tbtn" id="awsave" ${can ? '' : 'disabled'}>${AW.mine?.awards?.[AW_Y] ? 'Update my ballot' : 'Cast my ballot'}</button></p>
   <p class="note">MVP lists the season's top 30 scorers; Rookie of the Year lists players in their first LNFFL season. Flop of the Year is for the franchise that most let everyone down.</p></section>
   <section><h2>${HOF_CLASS} Hall of Fame Ballot</h2><p class="note">Pick up to ${HOF_MAX}. A nominee goes in with ${HOF_PCT * 100}% of Hall of Fame ballots once at least ${HOF_MIN} people have voted. Nominees: coaches with 5+ seasons and the top 30 career scorers with 4+ seasons.</p>
-  <div class="hofgrid">${HOF_NOM.filter(n => !hofInductees().some(i => i.id === n.id)).map(n => `<label class="hofn"><input type="checkbox" data-hof="${n.id}" ${(AW.mine?.hof?.[HOF_CLASS] || []).includes(n.id) ? 'checked' : ''} ${AW.db ? '' : 'disabled'}><span><b>${esc(n.name)}</b><br><span class="note">${esc(n.line)}</span></span></label>`).join('')}</div>
-  <p><button type="button" class="tbtn" id="hofsave" ${AW.db ? '' : 'disabled'}>Save Hall of Fame ballot</button> <span class="note" id="hofcount"></span></p></section>`;
+  <div class="hofgrid">${HOF_NOM.filter(n => !hofInductees().some(i => i.id === n.id)).map(n => `<label class="hofn"><input type="checkbox" data-hof="${n.id}" ${mineHof.includes(n.id) ? 'checked' : ''} ${hcan ? '' : 'disabled'}><span><b>${esc(n.name)}</b><br><span class="note">${esc(n.line)}</span></span></label>`).join('')}</div>
+  <p><button type="button" class="tbtn" id="hofsave" ${hcan ? '' : 'disabled'}>Save Hall of Fame ballot</button> <span class="note" id="hofcount"></span></p></section>`;
 }
 function viewAwardsResults() {
   const { t } = awTally(); const ys = Object.keys(t).sort().reverse();
@@ -2144,16 +2175,24 @@ function viewAwardsResults() {
 function viewHallOfFame() {
   const ind = hofInductees(); const { h } = awTally(); const cls = h[HOF_CLASS];
   const plaque = i => { const n = HOF_NOM.find(x => x.id === i.id); const [kind, ref] = i.id.split(':'); return `<div class="plaque"><div class="pcls">Class of ${i.cls}</div><div class="pname">${kind === 'p' ? plink(ref) : clink(CO.by[ref]?.name || ref)}</div><div class="note">${esc(n?.line || '')}</div><div class="note">${Math.round(i.pct * 100)}% of ballots</div></div>`; };
-  return `<section><h2>Hall of Fame</h2>${awStatus()}${ind.length ? `<div class="plaques">${ind.map(plaque).join('')}</div>` : `<p class="note">Nobody has been inducted yet. The ${HOF_CLASS} class needs at least ${HOF_MIN} ballots and ${HOF_PCT * 100}% support.</p>`}</section>
-  <section><h2>${HOF_CLASS} Voting So Far</h2>${cls ? table([{ h: 'Nominee', l: 1, v: r => r.name, f: r => r.kind === 'p' ? plink(r.ref) : clink(r.name) }, { h: 'Details', l: 1, v: r => r.line }, { h: 'Votes', v: r => cls.v[r.id] || 0 }, { h: 'Share', v: r => (cls.v[r.id] || 0) / cls.n, f: r => pctS((cls.v[r.id] || 0) / cls.n) }], HOF_NOM.filter(n => cls.v[n.id]), { sort: 2 }) + `<p class="note">${cls.n} Hall of Fame ballot${cls.n > 1 ? 's' : ''}.</p>` : '<p class="note">No Hall of Fame ballots yet.</p>'}</section>`;
+  const so = !onIsMember() ? `<p class="note">Sign in to see the Hall of Fame voting so far. <a href="#signin">Sign in</a></p>`
+    : cls ? table([{ h: 'Nominee', l: 1, v: r => r.name, f: r => r.kind === 'p' ? plink(r.ref) : clink(r.name) }, { h: 'Details', l: 1, v: r => r.line }, { h: 'Votes', v: r => cls.v[r.id] || 0 }, { h: 'Share', v: r => (cls.v[r.id] || 0) / cls.n, f: r => pctS((cls.v[r.id] || 0) / cls.n) }], HOF_NOM.filter(n => cls.v[n.id]), { sort: 2 }) + `<p class="note">${cls.n} Hall of Fame ballot${cls.n > 1 ? 's' : ''}.</p>` : '<p class="note">No Hall of Fame ballots yet.</p>';
+  return `<section><h2>Hall of Fame</h2>${AW.ready ? '' : '<p class="note banner">Loading…</p>'}${ind.length ? `<div class="plaques">${ind.map(plaque).join('')}</div>` : `<p class="note">Nobody has been inducted yet. The ${HOF_CLASS} class needs at least ${HOF_MIN} ballots and ${HOF_PCT * 100}% support.</p>`}</section>
+  <section><h2>${HOF_CLASS} Voting So Far</h2>${so}</section>`;
 }
 const AW_TABS = [['vote', 'Vote'], ['results', 'Results'], ['hof', 'Hall of Fame']];
-function viewAwards(tab) { awInit(); return `<div><h1>Awards &amp; Hall of Fame</h1><p class="sub">The league votes: season awards for every completed season, and a Hall of Fame for the LNFFL's greats.</p></div><section>${tabLinks('awards', AW_TABS, tab)}</section>${tab === 'results' ? viewAwardsResults() : tab === 'hof' ? viewHallOfFame() : viewAwardsVote()}`; }
+function viewAwards(tab) {
+  awInit();
+  const body = tab === 'hof' ? viewHallOfFame() : !ON.ready ? '<p class="note banner">Loading…</p>'
+    : !onIsMember() ? signInPrompt(tab === 'results' ? 'see the award results' : 'vote in the LNFFL awards')
+    : tab === 'results' ? viewAwardsResults() : viewAwardsVote();
+  return `<div><h1>Awards &amp; Hall of Fame</h1><p class="sub">The league votes: season awards for every completed season, and a Hall of Fame for the LNFFL's greats. Voting and results are for league members.</p></div><section>${tabLinks('awards', AW_TABS, tab)}</section>${body}`;
+}
 function awardsAfter(tab) {
-  if (tab !== 'vote') return;
+  if (tab !== 'vote' || !document.getElementById('awy')) return;
   document.getElementById('awy').onchange = e => { AW_Y = e.target.value; route(); };
   document.getElementById('awsave').onclick = e => { const a = {}; document.querySelectorAll('[data-aw]').forEach(s => { if (s.value) a[s.dataset.aw] = s.value; }); awSave({ awards: { [AW_Y]: a } }, e.target); };
-  const cnt = () => { const n = document.querySelectorAll('[data-hof]:checked').length; document.getElementById('hofcount').textContent = `${n} of ${HOF_MAX} picked`; document.querySelectorAll('[data-hof]').forEach(c => { if (!c.checked) c.disabled = !AW.db || n >= HOF_MAX; }); };
+  const cnt = () => { const n = document.querySelectorAll('[data-hof]:checked').length; document.getElementById('hofcount').textContent = `${n} of ${HOF_MAX} picked`; document.querySelectorAll('[data-hof]').forEach(c => { if (!c.checked) c.disabled = !hofCanVote() || n >= HOF_MAX; }); };
   document.querySelectorAll('[data-hof]').forEach(c => c.onchange = cnt); cnt();
   document.getElementById('hofsave').onclick = e => awSave({ hof: { [HOF_CLASS]: [...document.querySelectorAll('[data-hof]:checked')].map(c => c.dataset.hof) } }, e.target);
 }
@@ -2850,6 +2889,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    the database's row-level security decides what each visitor can read or write. Without DB.online (no Supabase
    settings at build time) everything here stays switched off and the rest of the site works as before. */
 const ON = { sb: null, user: null, member: null, ready: false, msg: '', sentTo: null };
+ON.readyP = new Promise(r => { ON.readyDone = r; });
 const onCfg = () => (DB.online && DB.online.supabaseUrl && DB.online.supabaseAnonKey) ? DB.online : null;
 const onIsMember = () => !!ON.member;
 const onIsAdmin = () => ON.member?.role === 'admin';
@@ -2866,18 +2906,19 @@ async function onLoadMember() {
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
-  if (!cfg || !window.supabase?.createClient) { ON.ready = true; onHeader(); return; }
+  if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
-  ON.ready = true;
+  ON.ready = true; ON.readyDone();
   onHeader();
   ON.sb.auth.onAuthStateChange(async (ev, s) => {
     const had = ON.user?.id;
     ON.user = s?.user || null;
     if ((ON.user?.id || null) === (had || null) && ev !== 'SIGNED_OUT') return;
     await onLoadMember();
+    if (typeof awReset === 'function') awReset();
     if (ev === 'SIGNED_IN') { const back = localStorage.getItem('lnffl_return') || (/^#(access_token|error|refresh_token)=/.test(location.hash) ? '#home' : null); localStorage.removeItem('lnffl_return'); if (back && back !== location.hash) { location.hash = back; return; } }
     onRerender();
   });

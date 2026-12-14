@@ -3,6 +3,7 @@
    the database's row-level security decides what each visitor can read or write. Without DB.online (no Supabase
    settings at build time) everything here stays switched off and the rest of the site works as before. */
 const ON = { sb: null, user: null, member: null, ready: false, msg: '', sentTo: null };
+ON.readyP = new Promise(r => { ON.readyDone = r; });
 const onCfg = () => (DB.online && DB.online.supabaseUrl && DB.online.supabaseAnonKey) ? DB.online : null;
 const onIsMember = () => !!ON.member;
 const onIsAdmin = () => ON.member?.role === 'admin';
@@ -19,18 +20,19 @@ async function onLoadMember() {
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
-  if (!cfg || !window.supabase?.createClient) { ON.ready = true; onHeader(); return; }
+  if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
-  ON.ready = true;
+  ON.ready = true; ON.readyDone();
   onHeader();
   ON.sb.auth.onAuthStateChange(async (ev, s) => {
     const had = ON.user?.id;
     ON.user = s?.user || null;
     if ((ON.user?.id || null) === (had || null) && ev !== 'SIGNED_OUT') return;
     await onLoadMember();
+    if (typeof awReset === 'function') awReset();
     if (ev === 'SIGNED_IN') { const back = localStorage.getItem('lnffl_return') || (/^#(access_token|error|refresh_token)=/.test(location.hash) ? '#home' : null); localStorage.removeItem('lnffl_return'); if (back && back !== location.hash) { location.hash = back; return; } }
     onRerender();
   });
