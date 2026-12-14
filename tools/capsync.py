@@ -57,4 +57,7 @@ for a in adj:
     did = f"m{a['timestamp']}-{a['id']}"
     json.dump(doc, open(os.path.join(out, did + '.json'), 'w'))
     res['ok'].append({'doc': did, 'mflId': a['id'], 'fid': a['franchise_id'], 'player': doc['player'], 'salary': sal, 'years': yrs, 'amount': doc['amount'], 'waived': doc.get('note'), 'desc': d})
+# the Admin page's Cap import takes this file: every recordable drop as {id, doc}
+json.dump({'rows': [{'id': r['doc'], 'doc': json.load(open(os.path.join(out, r['doc'] + '.json')))} for r in res['ok']]},
+          open(os.path.join(out, 'import.json'), 'w'))
 print(json.dumps(res, indent=1))

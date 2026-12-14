@@ -2384,23 +2384,24 @@ function viewWatch() {
 /* Dropping a contracted player costs 25% of his salary for each year left on the deal, charged to next season's cap.
    The ledger lives in the artifact database (collection "cap"); a daily job copies new drops in from MFL's salary adjustments. */
 const CAP_BASE = 3012, CAP_NEXT = CUR + 1;
-const CAP = { db: null, rows: [], meta: null, ready: false, err: null, started: false, fid: '' };
+const CAP = { rows: [], meta: null, ready: false, err: null, started: false, fid: '' };
 const capMoney = v => (Math.round(Number(v || 0) * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const capDate = ts => ts ? new Date(ts * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 function capRerender() { if (location.hash === '#cap') { const y = scrollY; route(); scrollTo(0, y); } }
 async function capInit() {
   if (CAP.started) return; CAP.started = true;
-  try {
-    const use = window.claude?.use; if (!use) throw 0; const db = await use('db'); if (!db) throw 0; CAP.db = db;
-    db.collection('cap').onSnapshot(s => { CAP.rows = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); CAP.ready = true; capRerender(); },
-      e => { CAP.err = e?.message || 'unavailable'; capRerender(); });
-    db.doc('capmeta/status').onSnapshot(d => { CAP.meta = d.data() || null; if (CAP.ready) capRerender(); }, () => {});
-  } catch { CAP.err = 'off'; capRerender(); }
+  await ON.readyP;
+  if (!ON.sb) { CAP.err = 'off'; capRerender(); return; }
+  const [rows, st] = await Promise.all([ON.sb.from('cap').select('id,doc'), ON.sb.from('cap_status').select('doc').eq('id', 1).maybeSingle()]);
+  if (rows.error) { CAP.err = rows.error.message || 'unavailable'; capRerender(); return; }
+  CAP.rows = (rows.data || []).map(r => ({ id: r.id, ...(r.doc || {}) }));
+  CAP.meta = st.data?.doc || null;
+  CAP.ready = true; capRerender();
 }
 function viewCap() {
   capInit();
   const head = `<div><h1>Cap Penalties</h1><p class="sub">Dropping a player under contract costs a quarter of his salary for every year left on the deal, charged against the ${CAP_NEXT} cap. Drops are copied in from MFL every day.</p></div>`;
-  if (!CAP.ready) return head + `<section><p class="note">${CAP.err ? 'The penalty ledger can’t be loaded here. Open the site in Claude while signed in to see it.' : 'Loading the penalty ledger…'}</p></section>`;
+  if (!CAP.ready) return head + `<section><p class="note">${CAP.err ? 'The penalty ledger can’t be loaded right now. Try again later.' : 'Loading the penalty ledger…'}</p></section>`;
   const cur = Object.keys(F).filter(f => F[f][CUR]);
   const rows = CAP.rows.map(r => ({ ...r, salary: Number(r.salary) || 0, years: Number(r.years) || 0, amount: Number(r.amount) || 0 }));
   const by = {}; for (const f of cur) by[f] = { fid: f, n: 0, pen: 0, big: null };
