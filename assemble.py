@@ -17,7 +17,10 @@ def write():
     d['online'] = online()
     s = json.dumps(d, separators=(',', ':')).replace('</', '<\\/')
     t = open('template.html').read()
-    open('lnffl.html', 'w').write(t.replace('/*DATA*/', s))
+    page = t.replace('/*DATA*/', s)
+    open('lnffl.html', 'w', encoding='utf-8').write(page)
+    os.makedirs('public', exist_ok=True)  # what Vercel serves
+    open('public/index.html', 'w', encoding='utf-8').write(page)
 
 
 write()

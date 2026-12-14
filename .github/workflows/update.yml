@@ -1,0 +1,86 @@
+# Pulls the LNFFL from MFL, rebuilds the site and deploys it to Vercel (LNFFL account).
+# Nothing is deployed or committed unless the tests and the page check pass, so a bad run leaves the last good site up.
+name: Update from MFL
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 */2 * 1,9-12 0-2,4-6'   # in season (Sept-Jan): every 2 hours, Thursday to Tuesday (UTC)
+    - cron: '15 6 * 2-8 *'              # off-season: daily
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          npm ci
+
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Pull from MFL
+        id: pull
+        run: |
+          node tools/pull.mjs --out data/pull | tee pull.out
+          echo "lineups_only=$(tail -n 1 pull.out | node -e "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>console.log(JSON.parse(s).lineupsOnly))")" >> "$GITHUB_OUTPUT"
+
+      - name: Merge
+        run: |
+          python -I -X utf8 tools/merge2026.py data/pull/lnffl_2026.json data/pull/lnffl_injuries_2026.json \
+            ${{ steps.pull.outputs.lineups_only == 'true' && '--lineups-only' || '' }}
+
+      - name: Build
+        run: npm run build
+
+      - name: Page check
+        run: |
+          node check2.js | tee check.out
+          grep -qx 'ERRORS \[\]' check.out
+          # next week's submitted lineups are private: never in the public page
+          ! grep -q '"lineups":{"' public/index.html
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          cp vercel.json public/
+          npx --yes vercel@latest deploy public --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Commit data
+        run: |
+          git config user.name "lnffl-updater"
+          git config user.email "actions@users.noreply.github.com"
+          git add -- data
+          git diff --cached --quiet || git commit -m "data: MFL update $(date -u '+%Y-%m-%d %H:%M') UTC [skip ci]"
+          git push

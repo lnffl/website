@@ -1,0 +1,92 @@
+AD|10|Dec 24, 10:28 am|6432~Justin Fargas~LV - RB~Free Agent^5937~Clinton Portis~Was - RB~To Waivers
+AD|3|Dec 20, 12:19 pm|9527~Arian Foster~Mia - RB~Free Agent^5569~Correll Buckhalter~Den - RB~To Waivers
+AD|1|Dec 18, 12:20 am|~49ers~SF - DEF~Free Agent^~Bengals~Cin - DEF~To Waivers
+AD|3|Dec 12, 3:12 pm|8868~Jermichael Finley~GB - TE~Free Agent^6492~Donald Lee~Cin - TE~To Waivers
+AD|5|Nov 23, 10:01 am|8292~Zach Miller~Sea - TE~Free Agent^6791~Ben Watson~NE - TE~To Waivers
+AD|5|Nov 23, 9:59 am|8281~Robert Meachem~NO - WR~Free Agent^6809~Devery Henderson~NO - WR~To Waivers
+AD|5|Nov 23, 9:58 am|7770~Laurence Maroney~NE - RB~Free Agent^8277~Dwayne Bowe~Cle - WR~To Waivers
+AD|1|Nov 17, 4:13 am|9317~LeSean McCoy~TB - RB~Free Agent^7022~Lawrence Tynes~TB - K~To Waivers
+AD|1|Nov 17, 4:04 am|~Bengals~Cin - DEF~Free Agent^~Giants~NYG - DEF~To Waivers
+AD|1|Nov 16, 11:12 pm|9391~Austin Collie~NE - WR~Free Agent^~Cowboys~Dal - DEF~To Waivers
+AD|7|Nov 12, 3:17 pm|8256~Calvin Johnson~Det - WR~Free Agent^8819~Eddie Royal~Chi - WR~To Waivers
+AD|5|Nov 10, 10:03 am|8396~Steve Breaston~KC - WR~Free Agent^8256~Calvin Johnson~Det - WR~To Waivers
+AD|1|Nov 9, 5:29 pm|7867~Stephen Gostkowski~Ten - K~Free Agent^7181~Cadillac Williams~LAR - RB~To Waivers
+AD|1|Nov 9, 5:29 pm|~Cowboys~Dal - DEF~Free Agent^9391~Austin Collie~NE - WR~To Waivers
+AD|7|Nov 6, 4:54 pm|8850~Jamaal Charles~Jax - RB~Free Agent^5478~Todd Heap~Ari - TE~To Waivers
+AD|4|Nov 3, 12:55 pm|~Patriots~NE - DEF~Free Agent^9329~Shonn Greene~Ten - RB~To Waivers
+AD|7|Nov 2, 11:20 am|7177~Alex Smith~Was - QB~Free Agent^9338~Glen Coffee~SF - RB~To Waivers
+AD|7|Oct 31, 10:53 pm|6824~Nate Kaeding~LAC - K~Free Agent^7867~Stephen Gostkowski~Ten - K~To Waivers
+AD|7|Oct 31, 10:51 pm|~Colts~Ind - DEF~Free Agent^8346~Trent Edwards~Phi - QB~To Waivers
+AD|3|Oct 31, 10:17 am|8982~Pierre Garcon~SF - WR~Free Agent^7894~Jerome Harrison~Det - RB~To Waivers
+AD|12|Oct 31, 9:10 am|9404~Johnny Knox~Chi - WR~Waiver^7215~Mark Bradley~KC - WR~To Waivers
+AD|12|Oct 30, 3:38 pm|7520~Robbie Gould~SF - K~Free Agent^8263~Ted Ginn Jr.~Chi - WR~To Waivers
+AD|12|Oct 30, 3:34 pm|~Cardinals~Ari - DEF~Free Agent^7866~Leon Washington~Ten - RB~To Waivers
+AD|1|Oct 30, 8:26 am|8285~Greg Olsen~Sea - TE~Waiver^8292~Zach Miller~Sea - TE~To Waivers
+AD|5|Oct 29, 11:13 am|9348~Mike Wallace~Phi - WR~Free Agent^9404~Johnny Knox~Chi - WR~To Waivers
+AD|4|Oct 28, 1:05 pm|9329~Shonn Greene~Ten - RB~Free Agent^8285~Greg Olsen~Sea - TE~To Waivers
+AD|1|Oct 28, 11:31 am|8292~Zach Miller~Sea - TE~Free Agent^8902~Tashard Choice~Ind - RB~To Waivers
+AD|1|Oct 28, 11:21 am|9391~Austin Collie~NE - WR~Free Agent^8982~Pierre Garcon~SF - WR~To Waivers
+AD|4|Oct 27, 4:10 pm|7282~Kyle Orton~Buf - QB~Free Agent^6994~Derrick Ward~Hou - RB~To Waivers
+AD|4|Oct 25, 4:42 pm|7751~Reggie Bush~Buf - RB~Free Agent^9317~LeSean McCoy~TB - RB~To Waivers
+AD|5|Oct 24, 2:03 pm|~Broncos~Den - DEF~Free Agent^~Falcons~Atl - DEF~To Waivers
+AD|5|Oct 24, 2:02 pm|8021~Miles Austin~Phi - WR~Free Agent^7492~Nate Washington~Hou - WR~To Waivers
+AD|7|Oct 20, 11:11 pm|9293~Hakeem Nicks~NYG - WR~Free Agent^8396~Steve Breaston~KC - WR~To Waivers
+AD|7|Oct 20, 4:45 pm|9338~Glen Coffee~SF - RB~Free Agent^~Bengals~Cin - DEF~To Waivers
+AD|3|Oct 14, 9:32 pm|7806~Devin Hester~Bal - WR~Free Agent^~Cowboys~Dal - DEF~To Waivers
+AD|7|Oct 14, 12:45 am|~Bengals~Cin - DEF~Free Agent^~49ers~SF - DEF~To Waivers
+AD|7|Oct 14, 12:42 am|9283~Jeremy Maclin~Bal - WR~Free Agent^9030~Davone Bess~Cle - WR~To Waivers
+AD|3|Oct 13, 10:35 pm|6492~Donald Lee~Cin - TE~Free Agent^6824~Nate Kaeding~LAC - K~To Waivers
+AD|4|Oct 12, 12:38 pm|8285~Greg Olsen~Sea - TE~Free Agent^7810~Tony Scheffler~Det - TE~To Waivers
+AD|4|Oct 12, 12:37 pm|8447~Mason Crosby~NYG - K~Free Agent^6896~Josh Scobee~Pit - K~To Waivers
+AD|4|Oct 12, 12:35 pm|7810~Tony Scheffler~Det - TE~Free Agent^9338~Glen Coffee~SF - RB~To Waivers
+AD|7|Oct 12, 12:37 am|9030~Davone Bess~Cle - WR~Free Agent^4259~Fred Taylor~NE - RB~To Waivers
+AD|12|Oct 11, 2:47 pm|6290~Jeff Reed~Pit - K~Free Agent^7520~Robbie Gould~SF - K~To Waivers
+AD|12|Oct 11, 2:42 pm|9314~Mohamed Massaquoi~Cle - WR~Free Agent^6479~Justin Gage~Ten - WR~To Waivers
+AD|12|Oct 11, 2:38 pm|8815~John Carlson~Ari - TE~Free Agent^7802~Anthony Fasano~Mia - TE~To Waivers
+AD|3|Oct 10, 5:01 pm|7894~Jerome Harrison~Det - RB~Free Agent^7751~Reggie Bush~Buf - RB~To Waivers
+AD|4|Oct 9, 1:04 pm|~Jets~NYJ - DEF~Free Agent^~Bengals~Cin - DEF~To Waivers
+AD|3|Oct 8, 10:53 pm|7179~Braylon Edwards~Sea - WR~Free Agent^3511~Muhsin Muhammad~Car - WR~To Waivers
+AD|5|Oct 7, 12:44 pm|9404~Johnny Knox~Chi - WR~Waiver^7806~Devin Hester~Bal - WR~To Waivers
+AD|5|Oct 6, 9:52 am|7492~Nate Washington~Hou - WR~Free Agent^8781~Darren McFadden~Dal - RB~To Waivers
+AD|4|Oct 5, 1:27 pm|6896~Josh Scobee~Pit - K~Free Agent^8447~Mason Crosby~NYG - K~To Waivers
+AD|1|Oct 5, 1:21 pm|8333~Mike Sims-Walker~LAR - WR~Free Agent^9404~Johnny Knox~Chi - WR~To Waivers
+AD|1|Oct 5, 1:17 pm|7206~Heath Miller~Pit - TE~Free Agent^8285~Greg Olsen~Sea - TE~To Waivers
+AD|7|Oct 3, 12:04 am|5478~Todd Heap~Ari - TE~Free Agent^7179~Braylon Edwards~Sea - WR~To Waivers
+AD|7|Oct 3, 12:03 am|~49ers~SF - DEF~Free Agent^8292~Zach Miller~Sea - TE~To Waivers
+AD|7|Oct 3, 12:00 am|5463~Santana Moss~Was - WR~Free Agent^9388~Louis Murphy~SF - WR~To Waivers
+AD|4|Oct 1, 5:43 pm|7755~Vernon Davis~Was - TE~Free Agent^8815~John Carlson~Ari - TE~To Waivers
+AD|4|Oct 1, 5:42 pm|~Bengals~Cin - DEF~Free Agent^~Jets~NYJ - DEF~To Waivers
+AD|4|Oct 1, 12:44 pm|9338~Glen Coffee~SF - RB~Free Agent^7794~LenDale White~Ten - RB~To Waivers
+AD|1|Sep 29, 10:27 am|9404~Johnny Knox~Chi - WR~Free Agent^6837~Bernard Berrian~Min - WR~To Waivers
+AD|1|Sep 29, 10:24 am|8982~Pierre Garcon~SF - WR~Free Agent^5948~Antwaan Randle El~Pit - WR~To Waivers
+AD|1|Sep 29, 10:20 am|8902~Tashard Choice~Ind - RB~Free Agent^8391~Le'Ron McClain~LAC - RB~To Waivers
+AD|12|Sep 27, 5:26 pm|7215~Mark Bradley~KC - WR~Free Agent^9271~Darrius Heyward-Bey~Pit - WR~To Waivers
+AD|12|Sep 27, 5:21 pm|4653~Ricky Williams~Bal - RB~Free Agent^5904~T.J. Duckett~Sea - RB~To Waivers
+AD|4|Sep 23, 11:12 am|8561~Pierre Thomas~SF - RB~Waiver^4653~Ricky Williams~Bal - RB~To Waivers
+AD|1|Sep 21, 5:33 pm|8305~Steve Smith~LAR - WR~Free Agent^5463~Santana Moss~Was - WR~To Waivers
+AD|1|Sep 21, 5:32 pm|7022~Lawrence Tynes~TB - K~Free Agent^2495~Jason Elam~Atl - K~To Waivers
+AD|4|Sep 21, 4:49 pm|8872~Mario Manningham~SF - WR~Free Agent^8951~Josh Morgan~NO - WR~To Waivers
+AD|7|Sep 21, 11:57 am|9276~Knowshon Moreno~Mia - RB~Free Agent^8561~Pierre Thomas~SF - RB~To Waivers
+AD|7|Sep 21, 11:54 am|6849~Matt Schaub~Atl - QB~Free Agent^5047~Chad Pennington~Mia - QB~To Waivers
+AD|7|Sep 18, 10:31 am|9388~Louis Murphy~SF - WR~Free Agent^~Buccaneers~TB - DEF~To Waivers
+AD|7|Sep 18, 10:29 am|8346~Trent Edwards~Phi - QB~Free Agent^6849~Matt Schaub~Atl - QB~To Waivers
+A|1|Sep 18, 8:58 am|6837~Bernard Berrian~Min - WR~Waiver
+AD|7|Sep 17, 11:45 am|7179~Braylon Edwards~Sea - WR~Waiver^5949~Antonio Bryant~TB - WR~To Waivers
+A|1|Sep 16, 7:04 pm|6407~Nate Burleson~Det - WR~Free Agent
+D|1|Sep 16, 7:03 pm|9293~Hakeem Nicks~NYG - WR~To Waivers
+D|1|Sep 16, 7:03 pm|6492~Donald Lee~Cin - TE~To Waivers
+AD|1|Sep 16, 7:02 pm|7181~Cadillac Williams~LAR - RB~Free Agent^5185~Sammy Morris~Dal - RB~To Waivers
+A|12|Sep 16, 4:36 pm|6479~Justin Gage~Ten - WR~Free Agent
+D|12|Sep 16, 4:34 pm|6837~Bernard Berrian~Min - WR~To Waivers
+AD|5|Sep 15, 8:13 pm|~Falcons~Atl - DEF~Free Agent^~Patriots~NE - DEF~To Waivers
+AD|5|Sep 15, 8:11 pm|8008~Mike Bell~Cle - RB~Free Agent^9276~Knowshon Moreno~Mia - RB~To Waivers
+AD|5|Sep 15, 8:10 pm|6791~Ben Watson~NE - TE~Free Agent^8407~Kevin Boss~KC - TE~To Waivers
+AD|5|Sep 15, 8:07 pm|6809~Devery Henderson~NO - WR~Free Agent^7179~Braylon Edwards~Sea - WR~To Waivers
+AD|4|Sep 14, 1:34 pm|6975~Patrick Crayton~LAC - WR~Free Agent^9283~Jeremy Maclin~Bal - WR~To Waivers
+AD|8|Sep 13, 9:03 am|8432~Nick Folk~Atl - K~Free Agent^6142~Chester Taylor~Ari - RB~To Waivers
+AD|7|Sep 12, 9:32 pm|5047~Chad Pennington~Mia - QB~Free Agent^7282~Kyle Orton~Buf - QB~To Waivers
+AD|7|Sep 10, 9:49 am|4259~Fred Taylor~NE - RB~Free Agent^9329~Shonn Greene~Ten - RB~To Waivers
+A|12|Sep 9, 7:40 pm|7520~Robbie Gould~SF - K~Free Agent
+D|12|Sep 9, 7:37 pm|9222~Garrett Hartley~Cle - K~To Waivers
+AD|1|Sep 8, 4:06 pm|9293~Hakeem Nicks~NYG - WR~Free Agent^~Colts~Ind - DEF~To Waivers
+AD|4|Sep 8, 8:50 am|8447~Mason Crosby~NYG - K~Waiver^7492~Nate Washington~Hou - WR~To Waivers

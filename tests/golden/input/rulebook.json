@@ -1,0 +1,1173 @@
+{
+ "edition": 2026,
+ "updated": "10 Dec 2026",
+ "lead": "The official rules of the Larkyderry National Fantasy Football League, as they stand for the 2026 season. The Competition Committee updates them each off-season as rule changes are voted in.",
+ "open": [
+  "Franchise tag deadline: the 2020 calendar said 10 March, Section 6.06 said 1 April.",
+  "Blind bid run time: Section 9.01 said 9am EST, Section 9.02 said 8.45am EST.",
+  "Competition Committee: the fourth seat (previously David Nicol) needs filling."
+ ],
+ "changes": [
+  [
+   "Regular season",
+   "Weeks 1–12, double-headers in weeks 2 and 3",
+   "Weeks 1–13, one double-header (week 2); still 14 games"
+  ],
+  [
+   "Playoffs",
+   "Weeks 13–16, \"six\" teams, two wild cards",
+   "7 teams per conference (4 division winners, 3 wild cards); weeks 14–16, Larkybowl week 17"
+  ],
+  [
+   "Tiebreakers",
+   "NFL-style, partly garbled",
+   "Full NFL order, including common games, strength of victory and strength of schedule"
+  ],
+  [
+   "Pro Bowl",
+   "Week 17, starters from weeks 1–12",
+   "Week 18, starters from weeks 1–13"
+  ],
+  [
+   "Rookie draft slots",
+   "Non-playoff 1–10, playoff 11–16",
+   "Non-playoff 1–9, playoff 10–16"
+  ],
+  [
+   "Salary cap",
+   "$1,982",
+   "$3,012"
+  ],
+  [
+   "Injured Reserve",
+   "Up to 2 players",
+   "Up to 4 players"
+  ],
+  [
+   "Minimum bid (auctions, blind bids, FCFS)",
+   "$0.50",
+   "$0.80"
+  ],
+  [
+   "End of weekly transactions",
+   "Monday 8pm EST, week 16",
+   "Monday 8pm EST, week 17"
+  ],
+  [
+   "NFL pool",
+   "Confidence pool, decided after week 17",
+   "Pick'em pool, NFL weeks 1–22"
+  ],
+  [
+   "Survivor pool",
+   "Two lives",
+   "Two lives (set in MFL), NFL weeks 1–18"
+  ],
+  [
+   "DST scoring",
+   "Yards-allowed bands end at 500–599",
+   "Last band is 500+; own fumbles −1, own fumbles lost −2, defensive 2-point return +2 added"
+  ],
+  [
+   "Franchises and owners",
+   "2020 names",
+   "2026 names and spellings"
+  ]
+ ],
+ "articles": [
+  {
+   "n": 1,
+   "title": "League Basics",
+   "sections": [
+    {
+     "n": "1.01",
+     "title": "Introduction",
+     "body": [
+      {
+       "p": "This is the official rule book of the Larkyderry National Fantasy Football League (LNFFL). It is the ultimate authority and final word on all disputes, as interpreted by the Competition Committee. All league members are expected to read it and understand how the league operates."
+      }
+     ]
+    },
+    {
+     "n": "1.02",
+     "title": "Disclaimer",
+     "body": [
+      {
+       "p": "If you have any questions, contact the Commissioner or the Competition Committee (CC). Some situations will always fall between the cracks of the written rules. In those cases the CC rules on three fundamentals: the betterment of the league, consistency and historical precedent."
+      },
+      {
+       "p": "Owners are encouraged to suggest improvements during and after the season."
+      }
+     ]
+    },
+    {
+     "n": "1.03",
+     "title": "Basic league information",
+     "body": [
+      {
+       "ul": [
+        "League website: MFL league 66918 (www45.myfantasyleague.com/2026/home/66918)",
+        "Competition Committee: Mark Alston, Alan Campbell, David Pow and one seat to fill",
+        "Mobile app: MFL Platinum (Android and Apple)"
+       ]
+      }
+     ]
+    },
+    {
+     "n": "1.04",
+     "title": "Mission statement",
+     "body": [
+      {
+       "p": "Our mission is to provide a uniquely kick-ass fantasy football experience that frankly takes a massive dump on any other league ever created."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "title": "League Framework",
+   "sections": [
+    {
+     "n": "2.01",
+     "title": "GM responsibilities",
+     "body": [
+      {
+       "ol": [
+        "GMs must stay active and engaged all year, including the off-season. Reply to emails, private messages and trade offers within 48–72 hours in season and within a week in the off-season.",
+        "GMs must take part in all league activities on the calendar, or tell the Commissioner beforehand. If an event has to move, the CC will find a time that suits everyone."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "2.02",
+     "title": "League rules and voting",
+     "body": [
+      {
+       "ol": [
+        "Rule changes made in the off-season, or that affect future seasons, need approval from 51% of league members.",
+        "An in-season rule change that directly affects the current season needs 90% approval.",
+        "Polls that are not answered are not counted."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "2.03",
+     "title": "League composition",
+     "body": [
+      {
+       "p": "The league has 32 teams in 2 conferences, each with 4 divisions of 4 teams. Divisions are grouped by location: East, North, South and West in both the American Football Conference (AFC) and the National Football Conference (NFC)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Schedule and Playoffs",
+   "sections": [
+    {
+     "n": "3.01",
+     "title": "Schedule",
+     "body": [
+      {
+       "ol": [
+        "The regular season follows NFL weeks 1–13. Each team plays 14 games: 6 against division rivals (home and away), 4 against conference rivals and 4 against inter-conference rivals (these rotate each year; see Future Opponents).",
+        "Week 2 is a double-header: each team plays 2 games, and its one weekly lineup scores in both.",
+        "The playoffs run weeks 14–16. The Larkybowl is week 17.",
+        "The LNFFL Pro Bowl is week 18."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "3.02",
+     "title": "Division champions and wild cards",
+     "body": [
+      {
+       "p": "Seven teams from each conference make the playoffs, seeded as follows:"
+      },
+      {
+       "ol": [
+        "The division champion with the best record",
+        "The division champion with the second-best record",
+        "The division champion with the third-best record",
+        "The division champion with the fourth-best record",
+        "The wild card club with the best record",
+        "The wild card club with the second-best record",
+        "The wild card club with the third-best record"
+       ]
+      },
+      {
+       "p": "The bracket is fixed. Teams are not reseeded between rounds."
+      },
+      {
+       "table": {
+        "head": [
+         "Week",
+         "Round",
+         "Games (each conference)"
+        ],
+        "rows": [
+         [
+          "14",
+          "Wild card",
+          "7 at 2, 6 at 3, 5 at 4; seed 1 has a bye"
+         ],
+         [
+          "15",
+          "Conference semi-finals",
+          "4/5 winner at 1; 3/6 winner at 2/7 winner"
+         ],
+         [
+          "16",
+          "Conference championship",
+          "AFC and NFC champions decided"
+         ],
+         [
+          "17",
+          "Larkybowl",
+          "AFC champion v NFC champion"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "n": "3.03",
+     "title": "Tiebreakers",
+     "body": [
+      {
+       "p": "Teams are ranked on win percentage. A tied game counts as half a win and half a loss for both clubs."
+      },
+      {
+       "h": "Two clubs in the same division"
+      },
+      {
+       "ol": [
+        "Head-to-head",
+        "Division record",
+        "Record in common games",
+        "Conference record",
+        "Strength of victory",
+        "Strength of schedule",
+        "Points for",
+        "Coin toss"
+       ]
+      },
+      {
+       "p": "Three or more clubs in a division use the same order, with head-to-head meaning the record in games among all of them."
+      },
+      {
+       "h": "Wild cards, and seeding the division winners"
+      },
+      {
+       "ol": [
+        "If any tied clubs share a division, only the top-ranked club in that division goes forward (apply the division tiebreaker first).",
+        "Head-to-head, if they met. With three or more clubs, this applies only if one club beat all the others or lost to all of them.",
+        "Conference record",
+        "Record in common games (minimum of four)",
+        "Strength of victory",
+        "Strength of schedule",
+        "Points for",
+        "Coin toss"
+       ]
+      },
+      {
+       "p": "This follows the NFL, where conference record comes before common games for wild cards."
+      },
+      {
+       "h": "How the tiebreakers are applied"
+      },
+      {
+       "ul": [
+        "When a step separates some but not all of three or more tied clubs, the clubs still level start again from step 1. Once only two are left, the two-club order applies.",
+        "When a wild card is filled, the next spot starts over with every club left, so a division's next-best club can come back in.",
+        "Strength of victory is the combined win percentage of the clubs a team has beaten. Strength of schedule is the same figure for every opponent it played. Both count every game, including the week 2 double-header."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "3.04",
+     "title": "Pro Bowl",
+     "body": [
+      {
+       "p": "The Pro Bowl fills week 18. The best coach in each conference, by regular-season record, picks their conference's 9 players for the showdown. Two squads are built from the top-scoring starters of weeks 1–13 for the coaches to pick from. Nothing is at stake beyond conference one-upmanship."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Franchise Information",
+   "sections": [
+    {
+     "n": "4.01",
+     "title": "Franchise information",
+     "body": [
+      {
+       "p": "The current franchises and owners are listed under Franchises, with every franchise's history. For 2026:"
+      },
+      {
+       "table": {
+        "head": [
+         "Division",
+         "Franchises (owner)"
+        ],
+        "rows": [
+         [
+          "AFC East",
+          "Cleland Hills Cougars (Kathleen Alston), Hide And Zeke (Jared Wetherick), Morningside Morningwood (Allan McRorie), Perchy Pond Pussy Pounders (Owen McVerry)"
+         ],
+         [
+          "AFC North",
+          "Bar-L Stealers (Chris Walker), Gartcosh Gorillas (Luke Elliott), Hogganfield Hamsters (Dave Miller), Tollcross Tigers (Kris Lessels)"
+         ],
+         [
+          "AFC South",
+          "Geed All Stars (Gerry Maguire), Gods Cuntry Packers (Alan Campbell), Laverock Risers (Grant Brown), The Nordbergs (Iain MacLeod)"
+         ],
+         [
+          "AFC West",
+          "MB Wild Dogs (Michael Brown), New Scotland Pats (Martin Paterson), Show Me The TDs (Chris Renwick), St. Martinville Saints (David McLeish)"
+         ],
+         [
+          "NFC East",
+          "Airdrie Seahawks (Euan Craig), Blackburn Blackhawks (Ged Cumming), Dallas Powboys (David Pow), Larkyderry Minghawks (Mark Alston)"
+         ],
+         [
+          "NFC North",
+          "Burnhead Bummers (Craig Swan), Calderbrae Keendoggs (Ryan Keeney), GB Colts (David Johnston), Viewpark Hedge Trimmers (Scott Burnside)"
+         ],
+         [
+          "NFC South",
+          "AtLarky Falcons (Jonny Lyons), Broomhill Gators (Barry Thomas), Hareleeshill Steelmen (Adam Hendrie), Paultimore Ravens (Paul Lyons)"
+         ],
+         [
+          "NFC West",
+          "Drake's A-Minors (David Yates), Grand Rapids Bevvy Team (Neil Muir), Hetfield Hammetts (David Wardrope), Petaluma Oddshoes (Stuart Doran)"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Rosters",
+   "sections": [
+    {
+     "n": "5.01",
+     "title": "Size",
+     "body": [
+      {
+       "ol": [
+        "In-season active rosters hold a maximum of 20 players and a minimum of 9.",
+        "There is no limit on QBs, RBs, WRs or TEs. Each team can hold a maximum of two kickers and two defences (DST).",
+        "You must be able to field a full starting lineup.",
+        "You must stay under your salary cap at all times. The cap follows the actual NFL salary cap.",
+        "You must stay under the 36-year contract cap at all times."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "5.02",
+     "title": "Starting lineup rules",
+     "body": [
+      {
+       "ol": [
+        "A player on a bye is not eligible for a valid lineup.",
+        "Players must be submitted before their game starts to count. Contact the Commissioner about any problems submitting.",
+        "Starting a player listed OUT on the official NFL injury report may earn a warning from the CC, and repeat offenders may face further penalties. The warning also applies to a player listed Doubtful within 24 hours of his game who is then deactivated.",
+        "The warning does not apply to a player listed Questionable within 24 hours of his game who is then deactivated."
+       ]
+      },
+      {
+       "p": "Lineup Watch (under Live) flags starters who are out, on a bye or doubtful."
+      }
+     ]
+    },
+    {
+     "n": "5.03",
+     "title": "Starting lineup combinations",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Position",
+         "Starters"
+        ],
+        "rows": [
+         [
+          "Total",
+          "9"
+         ],
+         [
+          "QB",
+          "1"
+         ],
+         [
+          "RB",
+          "1 to 4"
+         ],
+         [
+          "WR",
+          "1 to 4"
+         ],
+         [
+          "TE",
+          "1 to 4"
+         ],
+         [
+          "K",
+          "1"
+         ],
+         [
+          "DST",
+          "1"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "For example: 1 QB, 2 RB, 2 WR, 2 TE, 1 K, 1 DST; or 1 QB, 4 RB, 1 WR, 1 TE, 1 K, 1 DST."
+      }
+     ]
+    },
+    {
+     "n": "5.04",
+     "title": "Injured Reserve",
+     "body": [
+      {
+       "ol": [
+        "Players may be placed on or activated from Injured Reserve (IR) only between the start of the Free Agent Auction and 31 January.",
+        "MFL decides when a player is officially on IR. His status must be IR or S to go on the IR list.",
+        "Half of an IR player's salary counts against the cap, and he is not part of the active roster.",
+        "You may have up to 4 players on IR at any time.",
+        "A player designated for return by his NFL team must be activated when he comes off IR. You cannot change your lineup until any IR violations are fixed.",
+        "All IR players must be activated by 31 January or they become free agents immediately."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Contracts",
+   "sections": [
+    {
+     "n": "6.01",
+     "title": "Basics",
+     "body": [
+      {
+       "ol": [
+        "The 2026 salary cap is $3,012.00. A team's figure can vary with cap penalties, trades and pool prizes.",
+        "Only players on the active roster, Injured Reserve (50%), Special Circumstance players (50%) and cap penalties count against the cap.",
+        "The contract cap is 36 years. Contracts can be 1, 2 or 3 years."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "6.02",
+     "title": "Basic contract life",
+     "body": [
+      {
+       "p": "Contracts roll forward on 1 February each year:"
+      },
+      {
+       "ul": [
+        "3 years left goes to 2.",
+        "2 years left goes to 1.",
+        "1 year left: the owner can give a 2-year extension, give a 1-year extension (Section 6.03) or decline.",
+        "0 years left: the owner can use the Franchise Tag (Section 6.06), or not tag the player, who becomes a free agent and must be dropped after the tag deadline."
+       ]
+      },
+      {
+       "p": "Only one extension is allowed per player per contract. If a player goes back into the Free Agent Auction and the same owner wins him, that is a new contract, and an extension can be given once it reaches 0."
+      }
+     ]
+    },
+    {
+     "n": "6.03",
+     "title": "Off-season extensions",
+     "body": [
+      {
+       "ol": [
+        "The extension window runs from 16 February to 18 March.",
+        "A 1-year extension adds a year on top of the coming season, so the contract becomes 2 years. The player gets a 20% raise, effective immediately.",
+        "A 2-year extension adds two years on top of the coming season, so the contract becomes 3 years. The player gets a 40% raise, effective immediately."
+       ]
+      },
+      {
+       "h": "Agent-style system"
+      },
+      {
+       "p": "Every 1 September the Commissioner ranks salaries in each conference from highest to lowest. At the start of the off-season the Commissioner combines that with FantasyPros consensus draft rankings to grade each player's salary. Extensions use the usual 20% and 40% raises. If the raised salary is below the player's graded salary, the graded salary is used instead. No player ever accepts a pay cut."
+      }
+     ]
+    },
+    {
+     "n": "6.04",
+     "title": "Drafted rookie contracts",
+     "body": [
+      {
+       "ol": [
+        "Applies only to players selected in the Rookie Draft.",
+        "All contracts are 3 years.",
+        "Salaries reflect the player's actual NFL rookie contract, at $1 per $1 million and rounded, using Spotrac figures. For example, the 2016 #1 NFL pick signed for $27,937,673, so the LNFFL #1 pick received $27.90.",
+        "When the rookie contract expires, the owner can use an option from Section 6.03 or decline, and the player becomes a free agent."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "6.05",
+     "title": "Undrafted rookie contracts",
+     "body": [
+      {
+       "ol": [
+        "Applies only to players won in the Undrafted Rookie Auction.",
+        "All contracts are 2 years, at the winning bid.",
+        "When the contract expires, the owner can use an option from Section 6.03 or decline, and the player becomes a free agent."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "6.06",
+     "title": "Franchise tags",
+     "body": [
+      {
+       "ol": [
+        "Franchise players must be named by the tag deadline (to be confirmed: 10 March or 1 April). The owner may tag a potential free agent with 0 contract years left. Tags are official only once sent to the Commissioner.",
+        "Untagged potential free agents become unrestricted free agents at the deadline and go into the Free Agent Auction.",
+        "Each team may tag only 1 player.",
+        "The tag salary is worked out like the NFL's exclusive franchise tag: the greater of the average of the 5 highest salaries at the position, or 120% of the player's previous salary.",
+        "A player cannot be tagged by the same team in consecutive years."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Rookie Draft",
+   "sections": [
+    {
+     "n": "7.01",
+     "title": "Rookie Draft",
+     "body": [
+      {
+       "p": "There are two Rookie Drafts, one per conference, run independently, so the same player can be signed by a team in each conference."
+      },
+      {
+       "ol": [
+        "The draft starts the weekend after the NFL Draft and has 2 rounds.",
+        "Each pick has a 24-hour limit. If no pick is made in time, the pick is made for the owner from current ADP.",
+        "The draft order is fixed, like the NFL's, and set by the previous season's finish (Section 7.02).",
+        "Any player eligible for the NFL Draft is eligible, as is an NFL free agent with no prior NFL experience. Players staying in college for the next season are not. Raise any eligibility question with the league before the draft; MFL decides whether a player belongs in the Rookie Draft.",
+        "Picks go straight onto the team's roster with a 3-year contract at their actual NFL draft salary (Section 6.04)."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "7.02",
+     "title": "Assigning draft picks",
+     "body": [
+      {
+       "p": "Each of the 16 clubs in a conference gets one pick in each round of that conference's draft, in reverse order of the previous season's finish."
+      },
+      {
+       "table": {
+        "head": [
+         "Slots",
+         "Teams"
+        ],
+        "rows": [
+         [
+          "1–9",
+          "The 9 teams that missed the playoffs, worst regular-season record first"
+         ],
+         [
+          "10–12",
+          "The 3 wild card round losers, in reverse order of regular-season record"
+         ],
+         [
+          "13–14",
+          "The 2 conference semi-final losers, in reverse order of regular-season record"
+         ],
+         [
+          "15",
+          "The conference championship loser"
+         ],
+         [
+          "16",
+          "The conference champion (the Larkybowl winner or loser)"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "Ties in record are broken in this order:"
+      },
+      {
+       "ol": [
+        "The team with the lowest strength of schedule (opponents' combined win percentage) picks first.",
+        "Still level: the division or conference tiebreakers in Section 3.03 apply, and the team that would lose them picks first.",
+        "Coin toss."
+       ]
+      },
+      {
+       "p": "In round 2, tied teams rotate. Two-team ties swap places. In bigger ties, the team that picked first in round 1 drops to the bottom of its group."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "title": "UDFA and FA Auctions",
+   "sections": [
+    {
+     "n": "8.01",
+     "title": "Undrafted Rookie Auction",
+     "body": [
+      {
+       "p": "There are two Undrafted Rookie Auctions, one per conference, run independently, so the same player can be signed by a team in each conference on different salaries. Winning bids go straight onto the team's roster on a 2-year contract at the winning bid (Section 6.05)."
+      }
+     ]
+    },
+    {
+     "n": "8.02",
+     "title": "Free Agent Auction",
+     "body": [
+      {
+       "p": "There are two Free Agent Auctions, one per conference, run independently, so the same player can be signed by a team in each conference on different salaries."
+      },
+      {
+       "ol": [
+        "Any player not on a roster after the Rookie Draft and the Undrafted Rookie Auction is eligible.",
+        "The auction is proxy style (like eBay) and starts around early August. The timer for each player is 24 hours, and it resets when the high bidder changes. The minimum starting bid is $0.80, and all bids are in $0.10 increments. When bids match, the original bidder stays in the lead.",
+        "You can set a maximum bid without necessarily paying it. Example: you bid up to $35.00 for a player whose high bid was $20.00. You lead at $20.10. If another owner bids $27.00, you still lead, now at $27.00.",
+        "Teams must have at least 9 players when the auction ends.",
+        "No owner may retract a bid under any circumstances.",
+        "Teams may not bid if the bid would put them over the cap, or leave too little to fill their remaining minimum roster spots at the minimum bid.",
+        "Winning bids go straight onto the roster on a 1-year contract. The owner can then keep it at 1 year, or extend to 2 or 3 years."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Transactions",
+   "sections": [
+    {
+     "n": "9.01",
+     "title": "Weekly transaction period",
+     "body": [
+      {
+       "p": "The weekly transaction period starts on the first Wednesday in September and ends at 8pm EST on the Monday of week 17."
+      },
+      {
+       "ol": [
+        "Each week has blind bidding on free agents, followed by a first come, first served (FCFS) period.",
+        "Blind bids are processed on Wednesday, Thursday, Saturday and Sunday mornings (run time to be confirmed: 8.45am or 9am EST).",
+        "FCFS runs Thursday 2pm EST to kickoff of Thursday Night Football, and Sunday 9am EST to Monday 8pm EST."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "9.02",
+     "title": "Blind bid free agency",
+     "body": [
+      {
+       "ol": [
+        "Owners may bid on any player not on a roster.",
+        "Owners may bid up to their remaining cap. The minimum bid is $0.80, bids are in $0.10 increments, the winning bid becomes the player's salary, and free agents sign 1-year contracts.",
+        "When bids tie, the team that bid first wins the player."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "9.03",
+     "title": "First come, first served",
+     "body": [
+      {
+       "ol": [
+        "FCFS free agency runs Thursday 2pm EST until kickoff of Thursday Night Football, and Sunday 9am EST until Monday 8pm EST.",
+        "Owners may pick up any player not taken in blind bidding.",
+        "FCFS pickups sign a 1-year contract at $0.80."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "9.04",
+     "title": "Trades",
+     "body": [
+      {
+       "p": "Only trades within conferences are allowed."
+      },
+      {
+       "ol": [
+        "Trades are allowed on MFL for two teams wishing to trade players that are under contract and Rookie Draft picks for the current year's draft plus the draft of two seasons ahead.",
+        "Trading begins on 1 March each year and runs until the kickoff of week 11.",
+        "Trades are entered, negotiated and processed on MFL. Each trade has a 1-day voting period and can be processed once it receives 9 votes in favour. Votes not cast count in favour.",
+        "Trades during the Rookie Draft are pushed through as soon as possible by the Commissioner and are rejected only for foul play."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "9.05",
+     "title": "Dropping players",
+     "body": [
+      {
+       "ol": [
+        "A player may be dropped at any point in the season, except when it would leave the team below the 9-player minimum, during the Free Agent Auction, once his game for that week has started, or during the off-season extension window.",
+        "A dropped player becomes available in the next blind bid or FCFS window.",
+        "Dropping a player brings a cap penalty of 25% of his salary the following season (see Cap Penalties under Franchises)."
+       ]
+      }
+     ]
+    },
+    {
+     "n": "9.06",
+     "title": "Suspensions, retirements and jail",
+     "body": [
+      {
+       "ol": [
+        "A player under contract who is suspended for the whole or rest of a season, retires, or goes to jail may be cut with no cap penalty.",
+        "To count as retired, he must appear on Spotrac's retired list.",
+        "The owner gives up all rights to a cut player.",
+        "An owner may keep a player suspended by the NFL by placing him on IR, with 50% cap relief."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Scoring",
+   "sections": [
+    {
+     "n": "10.01",
+     "title": "QB, RB, WR and TE",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Event",
+         "Points"
+        ],
+        "rows": [
+         [
+          "Passing TD",
+          "6"
+         ],
+         [
+          "Passing TD of 50+ yards",
+          "+1 bonus"
+         ],
+         [
+          "Passing yards",
+          "1 per 20 yards"
+         ],
+         [
+          "Passing yards 300–399 in a game",
+          "+5 bonus"
+         ],
+         [
+          "Passing yards 400+ in a game",
+          "+6 bonus"
+         ],
+         [
+          "Interception thrown",
+          "−2"
+         ],
+         [
+          "Interception returned for a TD (pick 6)",
+          "−4 more (−6 in all)"
+         ],
+         [
+          "QB sacked",
+          "−1"
+         ],
+         [
+          "Passing 2-point conversion",
+          "2"
+         ],
+         [
+          "Rushing TD",
+          "6"
+         ],
+         [
+          "Rushing TD of 50+ yards",
+          "+1 bonus"
+         ],
+         [
+          "Rushing yards",
+          "1 per 10 yards"
+         ],
+         [
+          "Rushing yards 100–199 in a game",
+          "+5 bonus"
+         ],
+         [
+          "Rushing yards 200+ in a game",
+          "+7 bonus"
+         ],
+         [
+          "Rushing 2-point conversion",
+          "2"
+         ],
+         [
+          "Receiving TD",
+          "6"
+         ],
+         [
+          "Receiving TD of 50+ yards",
+          "+1 bonus"
+         ],
+         [
+          "Receiving yards",
+          "1 per 10 yards"
+         ],
+         [
+          "Receiving yards 100–199 in a game",
+          "+5 bonus"
+         ],
+         [
+          "Receiving yards 200+ in a game",
+          "+7 bonus"
+         ],
+         [
+          "Receiving 2-point conversion",
+          "2"
+         ],
+         [
+          "Punt or kick-off return TD",
+          "6"
+         ],
+         [
+          "Punt return yards",
+          "1 per 20 yards"
+         ],
+         [
+          "Kick-off return yards",
+          "1 per 20 yards"
+         ],
+         [
+          "Fumble",
+          "−1"
+         ],
+         [
+          "Fumble lost",
+          "−3"
+         ],
+         [
+          "Fumble recovered for a TD",
+          "6"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "n": "10.02",
+     "title": "Kickers",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Event",
+         "Points"
+        ],
+        "rows": [
+         [
+          "Field goal made, 0–39 yards",
+          "3"
+         ],
+         [
+          "Field goal made, 40–49 yards",
+          "4"
+         ],
+         [
+          "Field goal made, 50+ yards",
+          "5"
+         ],
+         [
+          "Field goal missed, 0–29 yards",
+          "−5"
+         ],
+         [
+          "Field goal missed, 30–39 yards",
+          "−3"
+         ],
+         [
+          "Field goal missed, 40–45 yards",
+          "−1"
+         ],
+         [
+          "Field goal missed, 46+ yards",
+          "0"
+         ],
+         [
+          "PAT made",
+          "1"
+         ],
+         [
+          "PAT missed",
+          "−2"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "n": "10.03",
+     "title": "Defence and special teams (DST)",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "Event",
+         "Points"
+        ],
+        "rows": [
+         [
+          "Points allowed: 0",
+          "10"
+         ],
+         [
+          "Points allowed: 1–6",
+          "7"
+         ],
+         [
+          "Points allowed: 7–13",
+          "5"
+         ],
+         [
+          "Points allowed: 14–20",
+          "2"
+         ],
+         [
+          "Points allowed: 21–27",
+          "0"
+         ],
+         [
+          "Points allowed: 28–34",
+          "−1"
+         ],
+         [
+          "Points allowed: 35+",
+          "−4"
+         ],
+         [
+          "Total yards allowed: 0–99",
+          "5"
+         ],
+         [
+          "Total yards allowed: 100–199",
+          "4"
+         ],
+         [
+          "Total yards allowed: 200–299",
+          "3"
+         ],
+         [
+          "Total yards allowed: 300–399",
+          "0"
+         ],
+         [
+          "Total yards allowed: 400–449",
+          "−3"
+         ],
+         [
+          "Total yards allowed: 450–499",
+          "−4"
+         ],
+         [
+          "Total yards allowed: 500+",
+          "−5"
+         ],
+         [
+          "Fumble recovery",
+          "2"
+         ],
+         [
+          "Forced fumble",
+          "1"
+         ],
+         [
+          "Interception",
+          "2"
+         ],
+         [
+          "Sack",
+          "1"
+         ],
+         [
+          "Safety",
+          "2"
+         ],
+         [
+          "Blocked field goal, punt or PAT",
+          "2"
+         ],
+         [
+          "Defensive or special teams TD",
+          "6"
+         ],
+         [
+          "Defensive 2-point return",
+          "2"
+         ],
+         [
+          "Own fumble (offence or special teams)",
+          "−1"
+         ],
+         [
+          "Own fumble lost (offence or special teams)",
+          "−2"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "How scoring has changed over the years is under History, Scoring & Lineups."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Important Dates",
+   "sections": [
+    {
+     "n": "11.01",
+     "title": "League calendar",
+     "body": [
+      {
+       "table": {
+        "head": [
+         "When (EST)",
+         "What"
+        ],
+        "rows": [
+         [
+          "1 February, 12am",
+          "Final day of the season. Contracts roll forward. All IR players must have been dropped or activated by 31 January."
+         ],
+         [
+          "16 February, 9am",
+          "Franchise tag designation and contract extension window opens"
+         ],
+         [
+          "1 March",
+          "Trading period begins"
+         ],
+         [
+          "Tag deadline (to be confirmed)",
+          "Deadline to name franchise players"
+         ],
+         [
+          "18 March, 4pm",
+          "Deadline to extend contracts. The previous season's expiring contracts end."
+         ],
+         [
+          "Weekend after the NFL Draft",
+          "Rookie Drafts begin"
+         ],
+         [
+          "After the Rookie Drafts",
+          "Undrafted Rookie Auctions"
+         ],
+         [
+          "Early August",
+          "Free Agent Auctions begin. Players may go on IR from the start of the auction."
+         ],
+         [
+          "1 September, 12am",
+          "All contracts finalised"
+         ],
+         [
+          "First Wednesday in September",
+          "Weekly transaction period begins"
+         ],
+         [
+          "Week 11",
+          "Trading ends at kickoff of the week's first game"
+         ],
+         [
+          "Week 13",
+          "Regular season ends. Pro Bowl coaches and squads named."
+         ],
+         [
+          "Weeks 14–16",
+          "Playoffs"
+         ],
+         [
+          "Week 17",
+          "Larkybowl. Weekly transactions end Monday 8pm."
+         ],
+         [
+          "Week 18",
+          "Pro Bowl"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "This season's actual dates are under Live, Important Dates. All dates may change and, where possible, follow the NFL's important dates."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Other Competitions",
+   "sections": [
+    {
+     "n": "12.01",
+     "title": "NFL Pick'em pool",
+     "body": [
+      {
+       "p": "Each week, owners pick the winner of every actual NFL game, across NFL weeks 1–22 (regular season and playoffs). Correct picks score points. The owner with the most points at the end wins $1.00 of extra cap room for the next season."
+      }
+     ]
+    },
+    {
+     "n": "12.02",
+     "title": "NFL Survivor pool",
+     "body": [
+      {
+       "p": "Each week of NFL weeks 1–18, owners pick one NFL team to win its game. A correct pick moves you on to the next week; a wrong pick costs a life. Each owner has two lives, as set in MFL. The last owner standing wins $1.00 of extra cap room for the next season."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
