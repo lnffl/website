@@ -1,0 +1,13 @@
+{
+  "name": "lnffl-site",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "python -I -X utf8 build.py && python -I -X utf8 yahoo.py && python -I -X utf8 assemble.py",
+    "check": "node check2.js",
+    "test": "node --test tests/ && python -m pytest tests -q"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

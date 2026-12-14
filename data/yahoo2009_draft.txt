@@ -1,0 +1,170 @@
+1|1.|Adrian Peterson|Geedsters|8261
+1|2.|Matt Forte|Larkyderry Minghawks|8821
+1|3.|DeAngelo Williams|God's Cuntry Packers|7776
+1|4.|Michael Turner|The Purple Helmets|6913
+1|5.|Maurice Jones-Drew|Stonehouse Seagulls|7809
+1|6.|Steven Jackson|Slick Quick Vick|6783
+1|7.|Brandon Jacobs|The Wild Turkeys|7286
+1|8.|Drew Brees|Ashgill Hurricanes|5479
+1|9.|Brian Westbrook|Lager Louts|5977
+1|10.|Steve Slaton|Jay Cuntler's|8866
+2|1.|LaDainian Tomlinson|Jay Cuntler's|5452
+2|2.|Larry Fitzgerald|Lager Louts|6762
+2|3.|Reggie Wayne|Ashgill Hurricanes|5477
+2|4.|Tom Brady|The Wild Turkeys|5228
+2|5.|Andre Johnson|Slick Quick Vick|6339
+2|6.|Chris Johnson|Stonehouse Seagulls|8801
+2|7.|Frank Gore|The Purple Helmets|7241
+2|8.|Peyton Manning|God's Cuntry Packers|4256
+2|9.|Marion Barber|Larkyderry Minghawks|7285
+2|10.|Clinton Portis|Geedsters|5937
+3|1.|Randy Moss|Geedsters|4262
+3|2.|Calvin Johnson|Larkyderry Minghawks|8256
+3|3.|Greg Jennings|God's Cuntry Packers|7801
+3|4.|Steve Smith|The Purple Helmets|5521
+3|5.|Marques Colston|Stonehouse Seagulls|8001
+3|6.|Ryan Grant|Slick Quick Vick|7635
+3|7.|Anquan Boldin|The Wild Turkeys|6390
+3|8.|Darren Sproles|Ashgill Hurricanes|7306
+3|9.|Pierre Thomas|Lager Louts|8561
+3|10.|Aaron Rodgers|Jay Cuntler's|7200
+4|1.|Philip Rivers|Jay Cuntler's|6763
+4|2.|Ronnie Brown|Lager Louts|7178
+4|3.|Reggie Bush|Ashgill Hurricanes|7751
+4|4.|LenDale White|The Wild Turkeys|7794
+4|5.|Kevin Smith|Slick Quick Vick|8841
+4|6.|Joseph Addai|Stonehouse Seagulls|7779
+4|7.|Roddy White|The Purple Helmets|7203
+4|8.|Wes Welker|God's Cuntry Packers|7027
+4|9.|Dwayne Bowe|Larkyderry Minghawks|8277
+4|10.|Tony Romo|Geedsters|6624
+5|1.|Brandon Marshall|Geedsters|7868
+5|2.|Darren McFadden|Larkyderry Minghawks|8781
+5|3.|Jonathan Stewart|God's Cuntry Packers|8790
+5|4.|Kurt Warner|The Purple Helmets|4541
+5|5.|Marshawn Lynch|Stonehouse Seagulls|8266
+5|6.|Jason Witten|Slick Quick Vick|6405
+5|7.|Chad Johnson|The Wild Turkeys|5483
+5|8.|Terrell Owens|Ashgill Hurricanes|3664
+5|9.|Antonio Gates|Lager Louts|6663
+5|10.|Donovan McNabb|Jay Cuntler's|4650
+6|1.|Lee Evans|Jay Cuntler's|6772
+6|2.|Antonio Bryant|Lager Louts|5949
+6|3.|Santonio Holmes|Ashgill Hurricanes|7774
+6|4.|Roy Williams|The Wild Turkeys|6766
+6|5.|T.J. Houshmandzadeh|Slick Quick Vick|5652
+6|6.|Thomas Jones|Stonehouse Seagulls|5036
+6|7.|Larry Johnson|The Purple Helmets|6363
+6|8.|Santana Moss|God's Cuntry Packers|5463
+6|9.|Braylon Edwards|Larkyderry Minghawks|7179
+6|10.|Tony Gonzalez|Geedsters|3950
+7|1.|Vincent Jackson|Geedsters|7237
+7|2.|Matt Ryan|Larkyderry Minghawks|8780
+7|3.|Greg Olsen|God's Cuntry Packers|8285
+7|4.|Hines Ward|The Purple Helmets|4323
+7|5.|Carson Palmer|Stonehouse Seagulls|6337
+7|6.|Anthony Gonzalez|Slick Quick Vick|8286
+7|7.|Derrick Ward|The Wild Turkeys|6994
+7|8.|Dallas Clark|Ashgill Hurricanes|6360
+7|9.|Eddie Royal|Lager Louts|8819
+7|10.|DeSean Jackson|Jay Cuntler's|8826
+8|1.|Steelers|Jay Cuntler's|
+8|2.|Matt Schaub|Lager Louts|6849
+8|3.|Willis McGahee|Ashgill Hurricanes|6359
+8|4.|John Carlson|The Wild Turkeys|8815
+8|5.|Matt Hasselbeck|Slick Quick Vick|4416
+8|6.|Laveranues Coles|Stonehouse Seagulls|5107
+8|7.|Owen Daniels|The Purple Helmets|7847
+8|8.|Giants|God's Cuntry Packers|
+8|9.|Knowshon Moreno|Larkyderry Minghawks|9276
+8|10.|Beanie Wells|Geedsters|9295
+9|1.|Ravens|Geedsters|
+9|2.|Jay Cutler|Larkyderry Minghawks|7760
+9|3.|Eli Manning|God's Cuntry Packers|6760
+9|4.|Titans|The Purple Helmets|
+9|5.|Kevin Walter|Stonehouse Seagulls|6591
+9|6.|Willie Parker|Slick Quick Vick|7073
+9|7.|Ben Roethlisberger|The Wild Turkeys|6770
+9|8.|David Akers|Ashgill Hurricanes|4587
+9|9.|Eagles|Lager Louts|
+9|10.|Anthony Fasano|Jay Cuntler's|7802
+10|1.|Bernard Berrian|Jay Cuntler's|6837
+10|2.|Stephen Gostkowski|Lager Louts|7867
+10|3.|Joe Flacco|Ashgill Hurricanes|8795
+10|4.|Jets|The Wild Turkeys|
+10|5.|Lance Moore|Slick Quick Vick|7544
+10|6.|Chris Cooley|Stonehouse Seagulls|6840
+10|7.|Rob Bironas|The Purple Helmets|7434
+10|8.|Le'Ron McClain|God's Cuntry Packers|8391
+10|9.|Cedric Benson|Larkyderry Minghawks|7180
+10|10.|Kris Brown|Geedsters|4878
+11|1.|Jamal Lewis|Geedsters|5034
+11|2.|Kellen Winslow|Larkyderry Minghawks|6765
+11|3.|Donald Driver|God's Cuntry Packers|4863
+11|4.|Felix Jones|The Purple Helmets|8799
+11|5.|Saints|Stonehouse Seagulls|
+11|6.|Donnie Avery|Slick Quick Vick|8810
+11|7.|Derrick Mason|The Wild Turkeys|3988
+11|8.|Cowboys|Ashgill Hurricanes|
+11|9.|Julius Jones|Lager Louts|6802
+11|10.|T.J. Duckett|Jay Cuntler's|5904
+12|1.|Visanthe Shiancoe|Jay Cuntler's|6427
+12|2.|Jerricho Cotchery|Lager Louts|6867
+12|3.|Torry Holt|Ashgill Hurricanes|4654
+12|4.|Ricky Williams|The Wild Turkeys|4653
+12|5.|Fred Jackson|Slick Quick Vick|8063
+12|6.|Michael Vick|Stonehouse Seagulls|5448
+12|7.|Rashard Mendenhall|The Purple Helmets|8800
+12|8.|Jason Elam|God's Cuntry Packers|2495
+12|9.|Vikings|Larkyderry Minghawks|
+12|10.|Donald Brown|Geedsters|9291
+13|1.|Matt Cassel|Geedsters|7406
+13|2.|Devin Hester|Larkyderry Minghawks|7806
+13|3.|Colts|God's Cuntry Packers|
+13|4.|Michael Crabtree|The Purple Helmets|9274
+13|5.|Sidney Rice|Stonehouse Seagulls|8298
+13|6.|Domenik Hixon|Slick Quick Vick|7879
+13|7.|Ray Rice|The Wild Turkeys|8832
+13|8.|Muhsin Muhammad|Ashgill Hurricanes|3511
+13|9.|Steve Breaston|Lager Louts|8396
+13|10.|Ted Ginn Jr.|Jay Cuntler's|8263
+14|1.|Earl Bennett|Jay Cuntler's|8847
+14|2.|Zach Miller|Lager Louts|8292
+14|3.|Nate Kaeding|Ashgill Hurricanes|6824
+14|4.|LeSean McCoy|The Wild Turkeys|9317
+14|5.|Chester Taylor|Slick Quick Vick|6142
+14|6.|Chris Chambers|Stonehouse Seagulls|5499
+14|7.|Deion Branch|The Purple Helmets|5951
+14|8.|Sammy Morris|God's Cuntry Packers|5185
+14|9.|Ryan Longwell|Larkyderry Minghawks|4080
+14|10.|Jeremy Shockey|Geedsters|5900
+15|1.|Michael Jenkins|Geedsters|6788
+15|2.|Patriots|Larkyderry Minghawks|
+15|3.|Antwaan Randle El|God's Cuntry Packers|5948
+15|4.|David Garrard|The Purple Helmets|5994
+15|5.|Neil Rackers|Stonehouse Seagulls|5198
+15|6.|Brett Favre|Slick Quick Vick|1025
+15|7.|Josh Morgan|The Wild Turkeys|8951
+15|8.|Ahmad Bradshaw|Ashgill Hurricanes|8504
+15|9.|Shonn Greene|Lager Louts|9329
+15|10.|Leon Washington|Jay Cuntler's|7866
+16|1.|Darrius Heyward-Bey|Jay Cuntler's|9271
+16|2.|Kyle Orton|Lager Louts|7282
+16|3.|Correll Buckhalter|Ashgill Hurricanes|5569
+16|4.|Nate Washington|The Wild Turkeys|7492
+16|5.|Chargers|Slick Quick Vick|
+16|6.|Bears|Stonehouse Seagulls|
+16|7.|Dustin Keller|The Purple Helmets|8807
+16|8.|Tim Hightower|God's Cuntry Packers|8926
+16|9.|Kevin Boss|Larkyderry Minghawks|8407
+16|10.|Mark Clayton|Geedsters|7198
+17|1.|Dolphins|Geedsters|
+17|2.|Percy Harvin|Larkyderry Minghawks|9286
+17|3.|Donald Lee|God's Cuntry Packers|6492
+17|4.|Panthers|The Purple Helmets|
+17|5.|Brent Celek|Stonehouse Seagulls|8416
+17|6.|Chris Henry|Slick Quick Vick|7259
+17|7.|Jeremy Maclin|The Wild Turkeys|9283
+17|8.|Packers|Ashgill Hurricanes|
+17|9.|Buccaneers|Lager Louts|
+17|10.|Garrett Hartley|Jay Cuntler's|9222

@@ -1,0 +1,12 @@
+lnffl.html
+public/
+nf-*.png
+node_modules/
+__pycache__/
+.pytest_cache/
+data/site.json
+data/pull/
+migration/
+.env*
+.superpowers/
+.vercel/
