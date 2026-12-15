@@ -7,8 +7,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(ROOT, 'tests', 'golden', 'site.golden.json')
 INPUT = os.path.join(ROOT, 'tests', 'golden', 'input')
 CODE = ['build.py', 'yahoo.py', 'assemble.py', 'template.html']
-# keys allowed to differ: next-week lineups (now private) and the rosters that replace them (Task 3)
-IGNORE = {('watch', 'lineups'), ('watch', 'rosters'), ('oddsHist',)}
+# keys allowed to differ: next-week lineups (now private), the rosters that replace them (Task 3) and next week's
+# pairings for the Matchup Preview (added after the kit was taken)
+IGNORE = {('watch', 'lineups'), ('watch', 'rosters'), ('watch', 'pairs'), ('oddsHist',)}
 _cache = {}
 
 
@@ -64,3 +65,14 @@ def test_assemble_writes_the_deploy_folder():
     _, page, d = build()
     with open(os.path.join(d, 'public', 'index.html'), encoding='utf-8') as f:
         assert f.read() == page
+
+
+def test_watch_pairs_are_next_weeks_matchups():
+    """the Matchup Preview reads next week's pairings: [franchise, franchise, regular-season flag], every team once"""
+    w = build()[0]['watch']
+    pairs = w.get('pairs')
+    assert pairs, 'next week has matchups in the input'
+    assert all(len(p) == 3 and p[2] in ('0', '1') for p in pairs)
+    teams = [f for p in pairs for f in p[:2]]
+    assert len(teams) == len(set(teams))
+    assert set(teams) <= set(w['rosters'])

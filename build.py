@@ -207,11 +207,15 @@ if os.path.exists('data/raw_watch.json'):
     played = sorted({g[1] for g in games if g[0] == int(wy)})
     cw = proj.get('w')
     lineups = {}
+    pairs = []  # next week's matchups for the Matchup Preview: [franchise, franchise, regular-season flag]
     if cw and wy in d['D']:
         for wk in d['D'][wy]['weeks']:
             if wk['w'] != cw:
                 continue
             for m in wk['m']:
+                ids = [fmap(wy, f[0]) for f in m[1]]
+                if len(ids) == 2 and all(i in franchise_meta and wy in franchise_meta[i] for i in ids):
+                    pairs.append([ids[0], ids[1], str(m[0])])
                 for f in m[1]:
                     fid = fmap(wy, f[0])
                     if fid not in franchise_meta or wy not in franchise_meta[fid]:
@@ -235,7 +239,7 @@ if os.path.exists('data/raw_watch.json'):
     rosters = {fmap(wy, f): pids for f, pids in (rw.get('rosters') or {}).items() if fmap(wy, f) in franchise_meta and wy in franchise_meta[fmap(wy, f)]}
     if not rosters:
         rosters = {fid: st + bn for fid, (st, bn) in lineups.items()}
-    watch = {'y': int(wy), 'cw': cw, 'lineups': {}, 'rosters': rosters, 'proj': {p: v for p, v in (proj.get('p') or {}).items() if p in rel},
+    watch = {'y': int(wy), 'cw': cw, 'pairs': pairs, 'lineups': {}, 'rosters': rosters, 'proj': {p: v for p, v in (proj.get('p') or {}).items() if p in rel},
              'inj': status, 'byes': inj.get('byes', {}), 'live_ts': inj.get('live', {}).get('ts'), 'pulled': (rw.get('inj') or {}).get('pulled')}
 RULES = json.load(open('data/raw_rules.json')) if os.path.exists('data/raw_rules.json') else {}
 json.dump({'watch': watch, 'rules': RULES, 'seasons': seasons, 'games': games, 'pweeks': pweeks, 'franchises': franchise_meta,
