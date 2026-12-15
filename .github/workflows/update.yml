@@ -1,5 +1,5 @@
 # Pulls the LNFFL from MFL, rebuilds the site and deploys it to Vercel (LNFFL account).
-# Nothing is deployed or committed unless the tests and the page check pass, so a bad run leaves the last good site up.
+# Nothing is deployed or committed unless the page check passes, so a bad run leaves the last good site up.
 name: Update from MFL
 
 on:
