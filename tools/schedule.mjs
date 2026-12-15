@@ -1,0 +1,78 @@
+/* Decides whether a scheduled run of "Update from MFL" should go ahead. GitHub wakes the workflow every hour on the
+   hour (and on the half hour on Sundays and Mondays, UTC); this checks UK time and the NFL schedule. All times are
+   UK local, so BST and GMT are handled by the time zone, not by the cron lines.
+     every day 15:00                       full update (waivers, drops, trades, injuries)
+     NFL weeks 1-18: Tuesday 08:00         the week's results
+                     Thursday 17:00        stat corrections
+                     game days, hourly     lineup checks until that day's last kickoff: Sundays on the half hour
+                                           from 12:30; other days on the hour from 18:00, or from two hours
+                                           before the first kickoff if that is earlier
+   A kickoff after midnight belongs to the evening before (a 01:20 kickoff is that night's game).
+   Usage: node tools/schedule.mjs --minute 0|30   -> prints the reasons and writes run=true|false to $GITHUB_OUTPUT */
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const YEAR = 2026;
+const DAY = 1440;
+const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23',
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
+
+/* minutes on the UK wall clock, counted from 1 Jan 1970: days * 1440 + minute of the day */
+function ukMinute(sec) {
+  const p = Object.fromEntries(fmt.formatToParts(new Date(sec * 1000)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day) / 60000 + +p.hour * 60 + +p.minute;
+}
+const weekday = m => new Date(Math.floor(m / DAY) * DAY * 60000).getUTCDay();   // 0 = Sunday
+
+/* the kickoffs of NFL weeks 1-18 from MFL's TYPE=nflSchedule&W=ALL */
+export function seasonKickoffs(json) {
+  return arr(json?.fullNflSchedule?.nflSchedule).filter(w => +w.week >= 1 && +w.week <= 18)
+    .flatMap(w => arr(w.matchup).map(m => +m.kickoff)).filter(Boolean);
+}
+
+/* why the run at this slot is due ([] = skip). minute is the cron line's minute (0 or 30): a run that GitHub
+   starts late still counts for the slot it was meant for. */
+export function dueReasons({ now, minute = 0, kickoffs = [] }) {
+  const local = ukMinute(now);
+  const slot = minute === 30 ? Math.floor((local - 30) / 60) * 60 + 30 : Math.floor(local / 60) * 60;
+  const tod = slot - Math.floor(slot / DAY) * DAY, dow = weekday(slot);
+  const reasons = [];
+  if (minute === 0 && tod === 15 * 60) reasons.push('daily');
+  const ks = kickoffs.map(ukMinute);
+  const inSeason = ks.length && slot >= Math.min(...ks) - DAY && slot <= Math.max(...ks) + 3 * DAY;
+  if (!inSeason) return reasons;
+  if (minute === 0 && dow === 2 && tod === 8 * 60) reasons.push('results');
+  if (minute === 0 && dow === 4 && tod === 17 * 60) reasons.push('corrections');
+  const days = new Map();   // game day -> [first, last] kickoff
+  for (const k of ks) {
+    const d = Math.floor((k - 6 * 60) / DAY), [a, b] = days.get(d) || [k, k];
+    days.set(d, [Math.min(a, k), Math.max(b, k)]);
+  }
+  for (const [d, [first, last]] of days) {
+    const sunday = weekday(d * DAY) === 0;
+    const start = sunday ? d * DAY + 12 * 60 + 30 : Math.min(d * DAY + 18 * 60, Math.floor((first - 120) / 60) * 60);
+    if (slot >= start && slot <= last && minute === (sunday ? 30 : 0)) { reasons.push('lineups'); break; }
+  }
+  return reasons;
+}
+
+async function main() {
+  const i = process.argv.indexOf('--minute'); const minute = i > 0 ? +process.argv[i + 1] : 0;
+  let kickoffs = [];
+  try {
+    const r = await fetch(`https://api.myfantasyleague.com/${YEAR}/export?TYPE=nflSchedule&W=ALL&JSON=1`,
+      { headers: { 'User-Agent': 'lnffl-site-updater' } });
+    if (!r.ok) throw new Error('MFL ' + r.status);
+    kickoffs = seasonKickoffs(await r.json());
+  } catch (e) {
+    console.warn('NFL schedule unavailable, so only the daily 15:00 run applies: ' + e.message);
+  }
+  const reasons = dueReasons({ now: Date.now() / 1000, minute, kickoffs });
+  console.log(reasons.length ? 'due: ' + reasons.join(', ') : 'nothing due');
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `run=${reasons.length > 0}\n`);
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch(e => { console.error(e.stack || e); process.exit(1); });
+}

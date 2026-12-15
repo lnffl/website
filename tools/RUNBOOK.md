@@ -5,8 +5,16 @@ ledger and Lineup Watch's lineups: the LNFFL Supabase project.
 
 ## Automatic (nothing to do)
 
-GitHub Actions (`.github/workflows/update.yml`) runs every 2 hours Thursday to Tuesday from September to January, and
-daily the rest of the year:
+GitHub Actions (`.github/workflows/update.yml`) runs on this schedule, UK time (`tools/schedule.mjs` decides, from the
+NFL schedule MFL publishes):
+
+- every day at 15:00 (waivers, drops, trades, injuries), all year;
+- NFL weeks 1-18: Tuesday 08:00 (results), Thursday 17:00 (stat corrections), and lineup checks on every game day,
+  hourly until that day's last kickoff: Sundays from 12:30 on the half hour, other days from 18:00 (or two hours
+  before an earlier kickoff, such as Thanksgiving);
+- whenever a site change is pushed to `main`, and from the Run workflow button on GitHub.
+
+Each run:
 
 1. `node tools/pull.mjs --out data/pull` reads MFL's public export (no login): results, lineups for played weeks,
    fixtures, drafts, brackets, standings, transactions, players, rosters, projections, injuries and byes. It prints

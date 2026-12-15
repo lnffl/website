@@ -4,19 +4,42 @@ name: Update from MFL
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '15 */2 * 1,9-12 0-2,4-6'   # in season (Sept-Jan): every 2 hours, Thursday to Tuesday (UTC)
-    - cron: '15 6 * 2-8 *'              # off-season: daily
-
-concurrency:
-  group: update
-  cancel-in-progress: false
+  push:                               # a site change goes live straight away (the data commits carry [skip ci])
+    branches: [main]
+    paths-ignore: ['data/**', 'tests/**', 'docs/**', 'supabase/**', 'migration/**', '**.md', '.github/workflows/test.yml']
+  schedule:                           # wake-ups only: tools/schedule.mjs decides on UK time and the NFL schedule
+    - cron: '0 * * * *'
+    - cron: '30 * * * 0,1'            # Sunday lineup checks run on the half hour (UTC Sunday and Monday cover BST)
 
 permissions:
   contents: write
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          sparse-checkout: tools/schedule.mjs
+          sparse-checkout-cone-mode: false
+      - id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            node tools/schedule.mjs --minute "${{ startsWith(github.event.schedule, '30') && '30' || '0' }}"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   update:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    concurrency:
+      group: update
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -83,4 +106,5 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add -- data
           git diff --cached --quiet || git commit -m "data: MFL update $(date -u '+%Y-%m-%d %H:%M') UTC [skip ci]"
+          git pull --rebase -q
           git push
