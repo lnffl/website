@@ -17,13 +17,14 @@ insert into cap (id, doc) values ('t-1', '{"player":"Test"}');
 insert into award_ballots (user_id, season, award, pick) values ('00000000-0000-0000-0000-0000000000b1', 1999, 'roy', '10700');
 update settings set value = '"2099-01-01T00:00:00Z"' where key = 'lineup_watch_public_from';
 
--- the hook: only listed emails may create an account (run as the role Supabase Auth calls it with)
-set local role supabase_auth_admin;
+-- the hook: only listed emails may create an account. The SQL editor cannot switch to the role Supabase Auth
+-- calls it with, so check that role's grants directly, then run the hook as the current user.
 do $$ begin
+  if not has_schema_privilege('supabase_auth_admin', 'public', 'usage') then raise exception 'FAIL hook: auth role cannot use schema public'; end if;
+  if not has_function_privilege('supabase_auth_admin', 'public.before_user_created(jsonb)', 'execute') then raise exception 'FAIL hook: auth role cannot run the hook'; end if;
   if public.before_user_created('{"user":{"email":"Member@LNFFL.test"}}'::jsonb) <> '{}'::jsonb then raise exception 'FAIL hook: listed email refused'; end if;
   if (public.before_user_created('{"user":{"email":"outsider@lnffl.test"}}'::jsonb)->'error'->>'http_code') <> '403' then raise exception 'FAIL hook: unlisted email allowed'; end if;
 end $$;
-reset role;
 
 -- ===== signed out (anon) =====
 set local role anon;
