@@ -277,7 +277,9 @@ for (const y of YEARS) {
       if (br.main && br.runnerup && STAND[y][br.runnerup]) STAND[y][br.runnerup].runner = true;
       if (br.conf) (STAND[y][br.champion].titles ||= []).push(br.title);
     }
-    if (br.main || br.conf) for (const r of br.rounds) for (const gm of r.games) for (const s of [gm.h,gm.a]) if (s && STAND[y][s.f]) { STAND[y][s.f].po = true; if (s.seed) STAND[y][s.f].seed = s.seed; }
+    /* a team's seed is its conference seed; MFL's Larkybowl bracket numbers its two finalists 1 and 2 in some years */
+    const confYear = (BR[y] || []).some(b => b.conf);
+    if (br.main || br.conf) for (const r of br.rounds) for (const gm of r.games) for (const s of [gm.h,gm.a]) if (s && STAND[y][s.f]) { STAND[y][s.f].po = true; if (s.seed && (br.conf || !confYear)) STAND[y][s.f].seed = s.seed; }
   }
 }
 const CHAMPS = YEARS.map(y => { const m=(BR[y]||[]).find(b=>b.main); return m && m.champion ? {y, fid:m.champion, ru:m.runnerup, title:m.title, score:m.final} : null; }).filter(Boolean);
@@ -446,7 +448,9 @@ function seasonsAfter() {
 
 function bracketHTML(br, y) {
   return `<div><h2>${esc(br.title)}</h2><div class="bracket">${br.rounds.map(r=>`<div class="round"><h3>Week ${r.week}</h3>${r.games.map(g=>{
-    const row = s => s ? `<div class="${s.win?'w':''}"><span><small>${s.seed?'#'+s.seed:''}</small>${flink(s.f,y)}</span><span>${fmt(s.p)}</span></div>` : '<div><span class="note">TBD</span></div>';
+    /* MFL only records seeds in the first round; later rounds show the team's season seed */
+    const seedOf = s => (String(y) === String(CUR) && s.seed) || STAND[y]?.[s.f]?.seed || s.seed;
+    const row = s => s ? `<div class="${s.win?'w':''}"><span><small>${seedOf(s)?'#'+seedOf(s):''}</small>${flink(s.f,y)}</span><span>${fmt(s.p)}</span></div>` : '<div><span class="note">TBD</span></div>';
     return `<div class="game">${row(g.a)}${row(g.h)}</div>`;}).join('')}</div>`).join('')}</div></div>`;
 }
 
