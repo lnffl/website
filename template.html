@@ -27,7 +27,7 @@
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.mast{background:var(--mast);color:#fff;border-bottom:4px solid #d50a0a}
 header.mast .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:12px}
 .brand{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:.03em;text-transform:uppercase;font-style:italic;color:#fff}
@@ -53,7 +53,12 @@ h2::before{content:"";display:inline-block;width:5px;height:.8em;background:var(
 section{min-width:0}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
-th,td{padding:5px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th,td{padding:5px 7px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+/* names and headings wrap rather than push a table wider than its column; smaller screens get smaller table text */
+.tw td.l,.tw th{white-space:normal}
+@media (max-width:1400px){table{font-size:13px}th{font-size:11.5px}th,td{padding:4px 6px}}
+@media (max-width:1100px){th,td{padding:4px 5px}}
+@media (max-width:1400px){table.odds{font-size:12px}table.odds th,table.odds td{padding:3px 4px}}
 th{background:var(--head);font-weight:700;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none;position:sticky;top:0}
 th.ns{cursor:default}
 th.sorted{color:var(--fg)}
@@ -362,7 +367,7 @@ function renderTable(s) {
   let rows = s.rows.slice();
   if (s.sort != null) { const c = s.cols[s.sort]; const k = c.sv || c.v; rows.sort((a,b)=>{ const x=k(a), y=k(b); return (x>y?1:x<y?-1:0)*s.dir; }); }
   if (s.limit) rows = rows.slice(0, s.limit);
-  const th = s.cols.map((c,i)=>`<th class="${c.l?'l':''} ${c.ns?'ns':''} ${s.sort===i?'sorted':''}" data-i="${i}" title="${esc(c.tip||'')}">${esc(c.h)}${s.sort===i?(s.dir>0?' ▲':' ▼'):''}</th>`).join('');
+  const th = s.cols.map((c,i)=>`<th class="${c.l?'l':''} ${c.ns?'ns':''} ${s.sort===i?'sorted':''}" data-i="${i}" title="${esc(c.tip||'')}">${esc(c.h)}${s.sort===i?(s.dir>0?'\u00a0▲':'\u00a0▼'):''}</th>`).join('');
   const body = rows.map((r,ri)=>`<tr class="${s.rowClass?s.rowClass(r):''}">${s.cols.map((c,ci)=>`<td class="${c.l?'l':''}${s.stack&&ci===s.stackHead?' sh':''}"${s.stack?` data-l="${esc(c.h)}"`:''}>${c.f?c.f(r,ri):esc(cellFmt(c, c.v(r)))}</td>`).join('')}</tr>`).join('');
   const foot = s.foot ? `<tfoot><tr class="tot">${s.cols.map(c=>`<td class="${c.l?'l':''}">${c.t!=null?(typeof c.t==='function'?c.t(s.rows):c.t):''}</td>`).join('')}</tr></tfoot>` : '';
   return `<thead><tr>${th}</tr></thead><tbody>${body||`<tr><td class="l" colspan="${s.cols.length}">No games yet.</td></tr>`}</tbody>${foot}`;
