@@ -17,11 +17,40 @@ async function onLoadMember() {
   if (!error && data) ON.member = data;
 }
 
+/* ---------- Logo and favicon: uploaded on the Admin page to the public "branding" bucket. settings.branding holds
+   each image's version (upload time), so a new upload shows at once; the last one seen is kept for the next visit ---------- */
+const BRAND = { v: {} };
+try { BRAND.v = JSON.parse(localStorage.getItem('lnffl_brand')) || {}; } catch {}
+const brandUrl = k => `${onCfg().supabaseUrl}/storage/v1/object/public/branding/${k}?v=${BRAND.v[k]}`;
+function brandApply() {
+  if (!onCfg()) return;
+  const logo = document.getElementById('logo');
+  if (logo) { logo.innerHTML = BRAND.v.logo ? `<img src="${esc(brandUrl('logo'))}" alt="LNFFL">` : ''; logo.hidden = !BRAND.v.logo; }
+  document.body.classList.toggle('has-logo', !!BRAND.v.logo);
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    let l = document.head.querySelector(`link[rel="${rel}"]`);
+    if (!BRAND.v.favicon) { l?.remove(); continue; }
+    if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+    l.href = brandUrl('favicon');
+  }
+}
+function brandSet(v) {
+  BRAND.v = { logo: v?.logo || null, favicon: v?.favicon || null };
+  try { localStorage.setItem('lnffl_brand', JSON.stringify(BRAND.v)); } catch {}
+  brandApply();
+}
+async function brandLoad() {
+  const { data, error } = await ON.sb.from('settings').select('value').eq('key', 'branding').maybeSingle();
+  if (!error) brandSet(data?.value);
+}
+
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
+  brandApply();
   if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); await lwLoad(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
+  brandLoad();
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
@@ -127,6 +156,7 @@ async function admLoad() {
   ADM.seasons = Object.fromEntries((s.data || []).map(r => [String(r.season), r.closes_at]));
   ADM.hof = Object.fromEntries((h.data || []).map(r => [String(r.class), r.closes_at]));
   ADM.lwFrom = (st.data || []).find(r => r.key === 'lineup_watch_public_from')?.value || null;
+  if (!st.error) brandSet((st.data || []).find(r => r.key === 'branding')?.value);
   ADM.loaded = true;
 }
 const admMsg = k => `<p class="note" id="adm-${k}-msg" role="status">${esc(ADM.msg[k] || '')}</p>`;
@@ -153,7 +183,10 @@ function viewAdmin() {
   <form data-adm="lineups"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Save lineups</button></form>${admMsg('lineups')}</section>
   <section><h2>Cap Sync</h2><p class="note">See tools/CAP_RUNBOOK.md. Paste import.json from capsync.py.</p>
   <form data-adm="capimport"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Import drops</button></form>${admMsg('cap')}
-  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>`;
+  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>
+  <section id="adm-brand"><h2>Logo and Favicon</h2><p class="note">PNG, JPG or WebP, up to 1 MB. Logo: transparent background, about 512 pixels tall; it shows in the header, left of the title. Favicon: square, 512 × 512; it shows in browser tabs and bookmarks.</p>
+  ${['logo', 'favicon'].map(img => `<div class="ctrl"><b>${img === 'logo' ? 'Logo' : 'Favicon'}</b> ${BRAND.v[img] ? `<img class="admthumb" src="${esc(brandUrl(img))}" alt="">` : '<span class="note">None yet</span>'}
+    <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="${img}"> <button type="button" data-adm="brandup" data-img="${img}">Upload</button>${BRAND.v[img] ? ` <button type="button" data-adm="brandrm" data-img="${img}">Remove</button>` : ''}</div>`).join('')}${admMsg('brand')}</section>`;
 }
 function admSay(k, text) { ADM.msg[k] = text; const el = document.getElementById(`adm-${k}-msg`); if (el) el.textContent = text; }
 async function admRefresh() { await admLoad(); onRerender(); }
@@ -194,6 +227,26 @@ async function admSubmit(f) {
   }
   if (k === 'capstatus') return admCapStatus(+f.cleared.value || 0, f.note.value.trim());
 }
+async function admBrand(k, img) {
+  const name = img === 'logo' ? 'Logo' : 'Favicon';
+  if (k === 'brandup') {
+    const file = document.querySelector(`[data-adm-file="${img}"]`)?.files?.[0];
+    if (!file) return admSay('brand', 'Choose an image first.');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return admSay('brand', 'Use a PNG, JPG or WebP image.');
+    if (file.size > 1048576) return admSay('brand', `That image is over 1 MB (${(file.size / 1048576).toFixed(1)} MB). Save it smaller and try again.`);
+    const { error } = await ON.sb.storage.from('branding').upload(img, file, { upsert: true, contentType: file.type, cacheControl: '3600' });
+    if (error) return admSay('brand', `Not uploaded: ${error.message}`);
+  } else {
+    if (!confirm(`Remove the ${name.toLowerCase()}?`)) return;
+    const { error } = await ON.sb.storage.from('branding').remove([img]);
+    if (error) return admSay('brand', `Not removed: ${error.message}`);
+  }
+  const value = { ...BRAND.v, [img]: k === 'brandup' ? Date.now() : null };
+  const { error } = await ON.sb.from('settings').upsert({ key: 'branding', value }, { onConflict: 'key' });
+  ADM.msg.brand = error ? `The image was saved but the site wasn't told: ${error.message}` : k === 'brandup' ? `${name} updated. Everyone sees it on their next page load.` : `${name} removed.`;
+  if (!error) brandSet(value);
+  return admRefresh();
+}
 async function admClick(b) {
   const k = b.dataset.adm, y = b.dataset.season;
   if (k === 'remove') {
@@ -225,6 +278,7 @@ async function admClick(b) {
     lwReset(); await lwLoad();
     return admRefresh();
   }
+  if (k === 'brandup' || k === 'brandrm') return admBrand(k, b.dataset.img);
   if (k === 'capnothing') { ADM.capAdded = 0; return admCapStatus(0, 'nothing new'); }
 }
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-adm]'); if (!f || !onIsAdmin()) return; e.preventDefault(); admSubmit(f); });

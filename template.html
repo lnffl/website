@@ -202,12 +202,14 @@ nav.main details[data-grp="history"] .dd,nav.main details[data-grp="honours"] .d
 .wrapcell{white-space:normal;min-width:12em;display:inline-block}
 .pffocus{border-left:4px solid var(--turf);padding-left:10px}
 /*PLAYERS-CSS-END*/.story p{font-size:16px;line-height:1.6;max-width:70em;margin:4px 0}@media(max-width:600px){table.stk thead{display:none}table.stk tr{display:grid;grid-template-columns:1fr 1fr;padding:6px 0;border-bottom:1px solid var(--line)}table.stk td{border:0;padding:3px 8px;text-align:left;white-space:normal}table.stk td::before{content:attr(data-l);display:block;font:600 11px var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}table.stk td.sh{grid-column:1/-1;font-weight:700;order:-1}table.stk td.sh::before{display:none}table.stk td:empty{display:none}}
+.mast .logo img{display:block;height:84px;width:auto;max-width:180px;object-fit:contain}body.has-logo header.mast .wrap{display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-areas:"logo brand . acct search" "logo nav nav nav nav";gap:6px 20px;align-items:center}body.has-logo .mast .logo{grid-area:logo}body.has-logo .brand{grid-area:brand}body.has-logo nav.main{grid-area:nav;margin-left:-10px}body.has-logo .acct{grid-area:acct}body.has-logo .search{grid-area:search;margin-left:0}@media (max-width:640px){body.has-logo header.mast .wrap{grid-template-columns:auto 1fr auto;grid-template-areas:"logo brand acct" "nav nav nav" "search search search";gap:8px 12px}.mast .logo img{height:48px}body.has-logo nav.main{margin-left:0}}.admthumb{height:40px;width:auto;vertical-align:middle;background:var(--mast);padding:3px;border-radius:3px}
 .lw-hidden a[href="#live-watch"]{display:none!important}.acct{font-size:14px;white-space:nowrap}.acct a{color:inherit;text-decoration:underline}.onbox{max-width:560px}.onbox form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.onbox input{font:inherit;padding:6px 10px;border:1px solid var(--line,#ccc);border-radius:4px}.onbox button{font:inherit;padding:6px 12px;cursor:pointer}
 </style>
 
 </head>
 <body class="lw-hidden">
 <header class="mast"><div class="wrap">
+  <a class="logo" id="logo" href="#home" hidden></a>
   <a class="brand" href="#home">LNFFL <span>Reference</span></a>
   <nav class="main" id="mainnav" aria-label="Sections">
     <details class="nm" data-grp="live"><summary>Live</summary><div class="dd"><a href="#live-picture"><b>Playoff Picture</b><small>Standings and seeds as they stand</small></a><a href="#live-watch"><b>Lineup Watch</b><small>Injured, bye-week and benched starters</small></a><a href="#live-sim"><b>Playoff Simulator</b><small>Odds for every team; pick the winners</small></a><a href="#live-recap"><b>Weekly Recap</b><small>Ready to paste into the group chat</small></a><a href="#live-onthisday"><b>On This Day</b><small>This week in past seasons</small></a></div></details><details class="nm" data-grp="seasons"><summary>Seasons</summary><div class="dd"><a href="#seasons"><b>All Seasons</b><small>Honours, standings and brackets by year</small></a><a href="#larkybowls"><b>Larkybowl Winners</b><small>Every player with a ring</small></a><a href="#odds"><b>Playoff Odds</b><small>How often each record makes it</small></a><a href="#drafts"><b>Drafts &amp; Auctions</b><small>Every pick and auction win</small></a><a href="#draft-redo"><b>Draft Redo</b><small>Rookie drafts re-run with hindsight</small></a></div></details><details class="nm" data-grp="teams"><summary>Franchises</summary><div class="dd"><a href="#teams"><b>All Franchises</b><small>All-time records, through name changes</small></a><a href="#coaches"><b>Coaches</b><small>Every manager and their record</small></a><a href="#compare"><b>Compare</b><small>Two franchises or coaches side by side</small></a><a href="#h2h"><b>Head-to-Head</b><small>Every meeting between two franchises</small></a><a href="#afc-nfc"><b>AFC v NFC</b><small>The conference rivalry</small></a><a href="#cap"><b>Cap Penalties</b><small>Next season's cap hits from dropped contracts</small></a></div></details><a class="nmlink" data-grp="players" href="#players">Players</a><details class="nm" data-grp="records"><summary>Records</summary><div class="dd"><a href="#records"><b>Record Book</b><small>Bests and worsts: games, seasons, careers</small></a><a href="#factbook"><b>Fact Book</b><small>Larkybowls, playoff rounds, splits and oddities</small></a><a href="#insights"><b>Insights</b><small>Luck, lineup calls, rivalries and trends</small></a></div></details><details class="nm" data-grp="honours"><summary>Honours</summary><div class="dd"><a href="#trophies"><b>Trophy Room</b><small>Every franchise's cabinet</small></a><a href="#awards-vote"><b>Awards Vote</b><small>Cast your ballot</small></a><a href="#awards-results"><b>Award Results</b><small>Winners and vote counts</small></a><a href="#awards-hof"><b>Hall of Fame</b><small>The LNFFL's greats</small></a></div></details><details class="nm" data-grp="history"><summary>History</summary><div class="dd"><a href="#history-timeline"><b>Timeline</b><small>Platforms, expansions and format changes</small></a><a href="#history-rules"><b>Scoring &amp; Lineups</b><small>How the rules changed</small></a></div></details>
@@ -3769,11 +3771,40 @@ async function onLoadMember() {
   if (!error && data) ON.member = data;
 }
 
+/* ---------- Logo and favicon: uploaded on the Admin page to the public "branding" bucket. settings.branding holds
+   each image's version (upload time), so a new upload shows at once; the last one seen is kept for the next visit ---------- */
+const BRAND = { v: {} };
+try { BRAND.v = JSON.parse(localStorage.getItem('lnffl_brand')) || {}; } catch {}
+const brandUrl = k => `${onCfg().supabaseUrl}/storage/v1/object/public/branding/${k}?v=${BRAND.v[k]}`;
+function brandApply() {
+  if (!onCfg()) return;
+  const logo = document.getElementById('logo');
+  if (logo) { logo.innerHTML = BRAND.v.logo ? `<img src="${esc(brandUrl('logo'))}" alt="LNFFL">` : ''; logo.hidden = !BRAND.v.logo; }
+  document.body.classList.toggle('has-logo', !!BRAND.v.logo);
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    let l = document.head.querySelector(`link[rel="${rel}"]`);
+    if (!BRAND.v.favicon) { l?.remove(); continue; }
+    if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+    l.href = brandUrl('favicon');
+  }
+}
+function brandSet(v) {
+  BRAND.v = { logo: v?.logo || null, favicon: v?.favicon || null };
+  try { localStorage.setItem('lnffl_brand', JSON.stringify(BRAND.v)); } catch {}
+  brandApply();
+}
+async function brandLoad() {
+  const { data, error } = await ON.sb.from('settings').select('value').eq('key', 'branding').maybeSingle();
+  if (!error) brandSet(data?.value);
+}
+
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
+  brandApply();
   if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); await lwLoad(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
+  brandLoad();
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
@@ -3879,6 +3910,7 @@ async function admLoad() {
   ADM.seasons = Object.fromEntries((s.data || []).map(r => [String(r.season), r.closes_at]));
   ADM.hof = Object.fromEntries((h.data || []).map(r => [String(r.class), r.closes_at]));
   ADM.lwFrom = (st.data || []).find(r => r.key === 'lineup_watch_public_from')?.value || null;
+  if (!st.error) brandSet((st.data || []).find(r => r.key === 'branding')?.value);
   ADM.loaded = true;
 }
 const admMsg = k => `<p class="note" id="adm-${k}-msg" role="status">${esc(ADM.msg[k] || '')}</p>`;
@@ -3905,7 +3937,10 @@ function viewAdmin() {
   <form data-adm="lineups"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Save lineups</button></form>${admMsg('lineups')}</section>
   <section><h2>Cap Sync</h2><p class="note">See tools/CAP_RUNBOOK.md. Paste import.json from capsync.py.</p>
   <form data-adm="capimport"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Import drops</button></form>${admMsg('cap')}
-  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>`;
+  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>
+  <section id="adm-brand"><h2>Logo and Favicon</h2><p class="note">PNG, JPG or WebP, up to 1 MB. Logo: transparent background, about 512 pixels tall; it shows in the header, left of the title. Favicon: square, 512 × 512; it shows in browser tabs and bookmarks.</p>
+  ${['logo', 'favicon'].map(img => `<div class="ctrl"><b>${img === 'logo' ? 'Logo' : 'Favicon'}</b> ${BRAND.v[img] ? `<img class="admthumb" src="${esc(brandUrl(img))}" alt="">` : '<span class="note">None yet</span>'}
+    <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="${img}"> <button type="button" data-adm="brandup" data-img="${img}">Upload</button>${BRAND.v[img] ? ` <button type="button" data-adm="brandrm" data-img="${img}">Remove</button>` : ''}</div>`).join('')}${admMsg('brand')}</section>`;
 }
 function admSay(k, text) { ADM.msg[k] = text; const el = document.getElementById(`adm-${k}-msg`); if (el) el.textContent = text; }
 async function admRefresh() { await admLoad(); onRerender(); }
@@ -3946,6 +3981,26 @@ async function admSubmit(f) {
   }
   if (k === 'capstatus') return admCapStatus(+f.cleared.value || 0, f.note.value.trim());
 }
+async function admBrand(k, img) {
+  const name = img === 'logo' ? 'Logo' : 'Favicon';
+  if (k === 'brandup') {
+    const file = document.querySelector(`[data-adm-file="${img}"]`)?.files?.[0];
+    if (!file) return admSay('brand', 'Choose an image first.');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return admSay('brand', 'Use a PNG, JPG or WebP image.');
+    if (file.size > 1048576) return admSay('brand', `That image is over 1 MB (${(file.size / 1048576).toFixed(1)} MB). Save it smaller and try again.`);
+    const { error } = await ON.sb.storage.from('branding').upload(img, file, { upsert: true, contentType: file.type, cacheControl: '3600' });
+    if (error) return admSay('brand', `Not uploaded: ${error.message}`);
+  } else {
+    if (!confirm(`Remove the ${name.toLowerCase()}?`)) return;
+    const { error } = await ON.sb.storage.from('branding').remove([img]);
+    if (error) return admSay('brand', `Not removed: ${error.message}`);
+  }
+  const value = { ...BRAND.v, [img]: k === 'brandup' ? Date.now() : null };
+  const { error } = await ON.sb.from('settings').upsert({ key: 'branding', value }, { onConflict: 'key' });
+  ADM.msg.brand = error ? `The image was saved but the site wasn't told: ${error.message}` : k === 'brandup' ? `${name} updated. Everyone sees it on their next page load.` : `${name} removed.`;
+  if (!error) brandSet(value);
+  return admRefresh();
+}
 async function admClick(b) {
   const k = b.dataset.adm, y = b.dataset.season;
   if (k === 'remove') {
@@ -3977,6 +4032,7 @@ async function admClick(b) {
     lwReset(); await lwLoad();
     return admRefresh();
   }
+  if (k === 'brandup' || k === 'brandrm') return admBrand(k, b.dataset.img);
   if (k === 'capnothing') { ADM.capAdded = 0; return admCapStatus(0, 'nothing new'); }
 }
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-adm]'); if (!f || !onIsAdmin()) return; e.preventDefault(); admSubmit(f); });

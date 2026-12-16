@@ -31,3 +31,12 @@ test('hof_inductees: 4+ ballots and 75%+ of them', async () => {
     insert into hof_ballots (user_id, class, picks) values ('00000000-0000-0000-0000-000000000001', 2026, '{p:1}');`);
   assert.equal((await three.query('select count(*)::int n from hof_inductees()')).rows[0].n, 0);
 });
+
+/* the logo and favicon: public to read, only admins upload (supabase/migrations/0002_branding.sql) */
+test('Supabase storage: only admins change the logo and favicon', async () => {
+  const db = new PGlite();
+  await db.exec(read('tests/local_shim.sql'));
+  for (const m of ['migrations/0001_init.sql', 'migrations/0002_branding.sql']) await db.exec(read(m));
+  let res; try { res = await db.exec(read('tests/branding_test.sql')); } catch (e) { assert.fail(e.message); }
+  assert.equal(res.filter(r => r.rows?.length).pop()?.rows[0]?.result, 'ALL BRANDING TESTS PASSED');
+});
