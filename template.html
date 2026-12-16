@@ -310,7 +310,8 @@ const CHAMPS = YEARS.map(y => { const m=(BR[y]||[]).find(b=>b.main); return m &&
 /* ---------- honours ---------- */
 /* Larkybowl title; conference champion (AFC/NFC bracket winner, 2014 on); division champion (best record in the division,
    points for breaks ties); wild card (any other playoff team in a season with divisions); regular season champion (best
-   record in the league, points for breaks ties). Decided only once a season is finished. */
+   record in the league, points for breaks ties). The regular season ones count once the regular season is over; a
+   conference title or the Larkybowl counts as soon as that bracket has a winner. */
 const confOf = (fid, y) => { const c = F[fid]?.[y]?.conf || ''; return /^A|American/.test(c) ? 'AFC' : /^N|National/.test(c) ? 'NFC' : ''; };
 /* Rookie drafts (2015 on) with each pick numbered within its own draft: where the AFC and NFC drafted separately
    (pick numbers repeat), each conference's picks run from 1 on their own. 2009 was a full redraft, a different thing. */
@@ -319,10 +320,12 @@ function rookiePicks() { return Object.keys(DB.drafts).filter(y => +y >= ROOKIE_
   return (sep ? ['AFC', 'NFC'].map(c => [c, ps.filter(p => confOf(p[2], +y) === c)]) : [['', ps]]).flatMap(([c, g]) => g.map((p, i) => ({ y: +y, c, rd: p[0], pk: p[1], ov: i + 1, n: g.length, fid: p[2], pid: p[3] }))); }); }
 const HON_KEYS = [['title','Larkybowl','Larkybowls'],['conf','Conference title','Conference titles'],['div','Division title','Division titles'],['wc','Wild card','Wild cards'],['rs','Regular season title','Regular season titles']];
 const seasonDone = y => y !== CUR || CHAMPS.some(c => c.y === y);
+/* the regular season is over: every scheduled week played (MFL's schedule has no games left) */
+const regDone = y => seasonDone(y) || (!(DB.schedule || []).some(s => s[0] === y) && Math.max(0, ...G.filter(g => g.y === y && g.t === 'R').map(g => g.w)) >= (DB.seasons[y]?.settings?.lastReg || 13));
 /* MFL's final standings order carries its tiebreakers; use it to break ties on win percentage */
 const MFLRANK = {}, MFLDIV = {}; for (const [y, rows] of Object.entries(DB.mflStandings || {})) { MFLRANK[y] = {}; MFLDIV[y] = {}; rows.forEach((r, i) => { MFLRANK[y][r[0]] = i; MFLDIV[y][r[0]] = r[1]; }); }
 const mflRank = (y, fid) => MFLRANK[y]?.[fid] ?? 999;
-for (const y of YEARS) { if (!seasonDone(y)) continue; const rows = Object.values(STAND[y]).filter(r => r.games);
+for (const y of YEARS) { if (!regDone(y)) continue; const rows = Object.values(STAND[y]).filter(r => r.games);
   const pctK = r => (r.w + r.t / 2) / Math.max(1, r.games); const byRec = (a, b) => pctK(b) - pctK(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf;
   for (const r of rows) r.hon = {};
   for (const r of rows) if (r.champ) r.hon.title = 1;
@@ -341,9 +344,9 @@ function finishLabel(r) { if (!r) return ''; const h = r.hon || {}; const out = 
   if (h.div) out.push(`${h.div} champion`); else if (h.wc) out.push('Wild card'); else if (r.po && !out.length) out.push('Playoffs');
   if (h.rs) out.push('Regular season champion'); return out.join(' · '); }
 const honChips = h => HON_KEYS.filter(([k]) => h[k]).map(([k, one, many]) => `<span class="chip ${k==='title'?'gold':''}">${h[k]} ${h[k]===1?one:many}</span>`).join('');
-/* winning seasons and streaks over a list of {y,w,l,t} season records (finished seasons only) */
+/* winning seasons and streaks over a list of {y,w,l,t} season records (once each regular season is over) */
 function wsInfo(list) {
-  const s = list.filter(r => r && r.y != null && seasonDone(+r.y) && (r.w + r.l + r.t) > 0).sort((a, b) => a.y - b.y);
+  const s = list.filter(r => r && r.y != null && regDone(+r.y) && (r.w + r.l + r.t) > 0).sort((a, b) => a.y - b.y);
   const run = test => { let best = { n: 0 }, cur = null; for (const r of s) { if (test(r)) { if (!cur) cur = { n: 0, from: r.y }; cur.n++; cur.to = r.y; if (cur.n > best.n) best = { ...cur }; } else cur = null; } return { best, cur: cur && cur.to === s[s.length - 1]?.y ? cur.n : 0 }; };
   const win = r => r.w > r.l, lose = r => r.w < r.l;
   return { n: s.length, win: s.filter(win).length, lose: s.filter(lose).length, even: s.filter(r => r.w === r.l).length, ws: run(win), ls: run(lose), wd: run(r => !win(r)) };
@@ -616,8 +619,8 @@ const modeRec = (r, m) => m === 'reg' ? { w: r.w, l: r.l, t: r.t, pf: r.pf } : m
 const recCols = () => RMODES.flatMap(([m]) => { const R = r => modeRec(r, m), n = o => o.w + o.l + o.t;
   const c = [{h:m==='po'?'W-L':'W-L-T',gs:1,v:r=>R(r).w,f:r=>{const o=R(r);return `${o.w}-${o.l}${o.t?'-'+o.t:''}`;}},{h:'Pct',v:r=>{const o=R(r);return n(o)?(o.w+o.t/2)/n(o):-1;},f:r=>{const o=R(r);return n(o)?pct(o.w,o.l,o.t):'';}}];
   return m !== 'tot' ? c : [...c, {h:'PF',v:r=>round1(R(r).pf)},{h:'PF/G',v:r=>{const o=R(r);return n(o)?round1(o.pf/n(o)):0;},f:r=>{const o=R(r);return n(o)?(o.pf/n(o)).toFixed(1):'';}}]; });
-const seasonCols = () => [{h:'Winning',gs:1,v:r=>r.wi.win,f:r=>`${r.wi.win} <span class="note">of ${r.wi.n}</span>`,tip:'Seasons with a winning record'},{h:'Losing',v:r=>r.wi.lose,tip:'Seasons with a losing record'},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'}];
-const recGroups = (lead, tail = []) => [['', lead], ['Regular Season', 2], ['Playoffs', 2], ['Total', 4], ['Honours', 6], ['Seasons', 3], ...tail];
+const seasonCols = () => [{h:'Winning',gs:1,v:r=>r.wi.win,tip:'Seasons with a winning record'},{h:'Losing',v:r=>r.wi.lose,tip:'Seasons with a losing record'},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'},{h:'Worst Run',v:r=>r.wi.ls.best.n,tip:'Most losing seasons in a row'}];
+const recGroups = (lead, tail = []) => [['', lead], ['Regular Season', 2], ['PO', 2], ['Total', 4], ['Honours', 6], ['Seasons', 4], ...tail];
 function viewTeams() {
   const rows = Object.keys(F).map(fid => {
     const s = teamSeasons(fid); const t = s.reduce((a,r)=>({w:a.w+r.w,l:a.l+r.l,t:a.t+r.t,pf:a.pf+r.pf,pw:a.pw+r.pw,pl:a.pl+r.pl,ppf:a.ppf+(r.ppf||0),po:a.po+(r.po?1:0),ch:a.ch+(r.champ?1:0)}),{w:0,l:0,t:0,pf:0,pw:0,pl:0,ppf:0,po:0,ch:0});
@@ -627,7 +630,7 @@ function viewTeams() {
   <section>${table([
     {h:'Franchise',l:1,v:r=>fname(r.fid),f:r=>flink(r.fid)},{h:'Owner',l:1,v:r=>fowner(r.fid),f:r=>clink(fowner(r.fid))},
     {h:'From',v:r=>r.from},{h:'To',v:r=>r.active?'':r.to,f:r=>r.active?'<span class="note">active</span>':r.to},{h:'Yrs',v:r=>r.n},
-    ...recCols(),{h:'Playoffs',gs:1,v:r=>r.po,tip:'Playoff appearances'},{h:'Larkybowls',v:r=>r.hc.title},{h:'Conf',v:r=>r.hc.conf,tip:'Conference titles'},{h:'Div',v:r=>r.hc.div,tip:'Division titles'},{h:'WC',v:r=>r.hc.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.hc.rs,tip:'Regular season titles'},...seasonCols()
+    ...recCols(),{h:'PO',gs:1,v:r=>r.po,tip:'Playoff appearances'},{h:'LB',v:r=>r.hc.title,tip:'Larkybowls'},{h:'Conf',v:r=>r.hc.conf,tip:'Conference titles'},{h:'Div',v:r=>r.hc.div,tip:'Division titles'},{h:'WC',v:r=>r.hc.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.hc.rs,tip:'Regular season titles'},...seasonCols()
   ], rows, {sort:10, groups:recGroups(5)})}</section>`;
 }
 
@@ -1683,7 +1686,7 @@ function viewCoaches() {
     {h:'Coach',l:1,v:r=>r.name,f:r=>clink(r.name)+(r.active?'':' <span class="note">retired</span>')},
     {h:'Franchises',l:1,v:r=>[...r.fids].map(f=>fname(f)).join(', '),f:r=>[...r.fids].map(f=>flink(f)).join(', ')},
     {h:'Yrs',v:r=>r.seasons.length},{h:'From',v:r=>String(r.first)},
-    ...recCols(),{h:'Playoffs',gs:1,v:r=>r.po,tip:'Playoff appearances'},{h:'Larkybowls',v:r=>r.champ},{h:'Conf',v:r=>r.cf,tip:'Conference titles'},{h:'Div',v:r=>r.dv,tip:'Division titles'},{h:'WC',v:r=>r.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.rs,tip:'Regular season titles'},...seasonCols(),
+    ...recCols(),{h:'PO',gs:1,v:r=>r.po,tip:'Playoff appearances'},{h:'LB',v:r=>r.champ,tip:'Larkybowls'},{h:'Conf',v:r=>r.cf,tip:'Conference titles'},{h:'Div',v:r=>r.dv,tip:'Division titles'},{h:'WC',v:r=>r.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.rs,tip:'Regular season titles'},...seasonCols(),
     {h:'Coach Score',gs:1,v:r=>r.cs??-1,f:r=>r.cs!=null?r.cs.toFixed(1)+'%':'',tip:'Points as % of the best possible lineup, 2014 on'},
     {h:'Duels',l:1,v:r=>r.dw+r.dl?r.dw/(r.dw+r.dl):-1,f:r=>r.dw+r.dl?`${r.dw}-${r.dl}`:'',tip:'Start/sit duels against the other conference owner, 2017 on'}
   ], CO.list, {sort:9, groups:recGroups(4, [['', 2]])})}</section>`;

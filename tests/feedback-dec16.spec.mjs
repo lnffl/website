@@ -66,18 +66,21 @@ for (const page of ['teams', 'coaches']) test(`${page}: one table with Regular S
     assert.equal(t.n, 1);
     const col = (g, h) => { const i = t.h.findIndex((x, j) => x === h && t.groups[j] === g); assert.ok(i >= 0, `${g} ${h}`); return i; };
     const rec = s => { const [w, l, ti] = s.split('-').map(Number); return [w, l, ti || 0]; };
-    const R = col('Regular Season', 'W-L-T'), P = col('Playoffs', 'W-L'), T = col('Total', 'W-L-T');
-    col('Total', 'Pct'); col('Total', 'PF'); col('Total', 'PF/G');
-    const W = col('Seasons', 'Winning'), L = col('Seasons', 'Losing');
+    const R = col('Regular Season', 'W-L-T'), P = col('PO', 'W-L'), T = col('Total', 'W-L-T');
+    col('Total', 'Pct'); col('Total', 'PF'); col('Total', 'PF/G'); col('Honours', 'PO'); col('Honours', 'LB');
+    const W = col('Seasons', 'Winning'), L = col('Seasons', 'Losing'), B = col('Seasons', 'Best Run'), X = col('Seasons', 'Worst Run'), Y = t.h.indexOf('Yrs');
+    assert.ok(!t.groups.includes('Playoffs') && !t.h.includes('Larkybowls'), 'short headers');
     assert.ok(t.rows.length > 10);
     for (const r of t.rows) {
       const reg = rec(r[R]), po = rec(r[P]), tot = rec(r[T]);
       assert.deepEqual(tot, [reg[0] + po[0], reg[1] + po[1], reg[2]], r[0]);
-      const [win, of] = r[W].split(' of ').map(Number);
-      assert.ok(+r[L] >= 0 && win + +r[L] <= of, `${r[0]} winning ${r[W]} losing ${r[L]}`);
+      assert.match(r[W], /^\d+$/, 'no "of x"');
+      assert.ok(+r[L] >= 0 && +r[W] + +r[L] <= +r[Y], `${r[0]} winning ${r[W]} losing ${r[L]}`);
+      assert.ok(+r[X] <= +r[L] && +r[B] <= +r[W], `${r[0]} runs`);
     }
     assert.ok(t.rows.some(r => rec(r[P])[0] > 0));
     assert.ok(t.rows.some(r => +r[L] > 0));
+    assert.ok(t.rows.some(r => +r[X] > 1), 'some franchise has had losing seasons in a row');
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
@@ -167,5 +170,21 @@ test('admin uploads a team logo: stored as branding/team-<fid>, other logos kept
     assert.equal(row.value.logo, 5); assert.equal(row.value.favicon, 6);
     assert.match(await p.textContent('#adm-teamlogo-msg'), /logo updated/);
     assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
+
+test('honours count as soon as they are decided: regular season ones once it ends, playoff ones round by round', async () => {
+  const p = await openSite({ hash: 'teams' });
+  try {
+    const h = await p.evaluate(() => {
+      const rows = Object.values(STAND[CUR]).filter(r => r.games);
+      const fid = rows[0].fid, played = teamSeasons(fid).filter(s => s.w + s.l + s.t > 0 && (s.y !== CUR || regDone(CUR))).length;
+      return { regOver: regDone(CUR), divs: DB.seasons[CUR].settings.divs, div: rows.filter(r => r.hon?.div).length, wc: rows.filter(r => r.hon?.wc).length, rs: rows.filter(r => r.hon?.rs).length,
+        conf: rows.filter(r => r.hon?.conf).length, confWon: (BR[CUR] || []).filter(b => b.conf && b.champion).length, title: rows.filter(r => r.hon?.title).length,
+        champ: CHAMPS.some(c => c.y === CUR), win: wsInfo(teamSeasons(fid)).n === played };
+    });
+    assert.equal(h.div, h.regOver ? h.divs : 0); assert.equal(h.rs, h.regOver ? 1 : 0); assert.equal(h.wc > 0, h.regOver);
+    assert.equal(h.conf, h.confWon); assert.equal(h.title, h.champ ? 1 : 0);
+    assert.ok(h.win, 'this season counts as a winning or losing season once the regular season is over');
   } finally { await p.close2(); }
 });
