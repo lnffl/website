@@ -54,19 +54,43 @@ test('Odds: pick any week of the season; the table shows records after that week
   } finally { await p.close2(); }
 });
 
-for (const page of ['teams', 'coaches']) test(`${page}: Regular Season | Playoffs | Total tabs; total is the two added together`, async () => {
+for (const page of ['teams', 'coaches']) test(`${page}: one table with Regular Season, Playoffs and Total side by side, plus losing seasons`, async () => {
   const p = await openSite({ hash: page });
   try {
-    assert.deepEqual(await vis(p, '[data-rmode]'), ['Regular Season', 'Playoffs', 'Total']);
-    const rows = async () => p.evaluate(() => { const t = [...document.querySelectorAll('[data-rmodep]')].find(d => !d.hidden).querySelector('table');
-      const h = [...t.tHead.rows[0].cells].map(c => c.textContent.replace(/[▲▼\s]/g, ''));
-      return Object.fromEntries([...t.tBodies[0].rows].map(r => [r.cells[0].textContent, ['W', 'L', 'T'].map(k => +r.cells[h.indexOf(k)].textContent.replace(/,/g, ''))])); });
-    const reg = await rows(); await p.click('[data-rmode="po"]'); const po = await rows(); await p.click('[data-rmode="tot"]'); const tot = await rows();
-    const names = Object.keys(reg);
-    assert.ok(names.length > 10);
-    for (const n of names) assert.deepEqual(tot[n], [reg[n][0] + po[n][0], reg[n][1] + po[n][1], reg[n][2]], n);
-    assert.ok(names.some(n => po[n][0] > 0));
+    assert.equal(await p.$$eval('[data-rmode]', b => b.length), 0, 'no tabs');
+    const t = await p.evaluate(() => { const tb = document.querySelector('main section table'); const hr = tb.tHead.rows;
+      const groups = [...hr[0].cells].flatMap(c => Array(c.colSpan).fill(c.textContent.trim()));
+      const h = [...hr[hr.length - 1].cells].map(c => c.textContent.replace(/[▲▼]/g, '').trim());
+      const rows = [...tb.tBodies[0].rows].map(r => [...r.cells].map(c => c.textContent.trim()));
+      return { groups, h, rows, n: document.querySelectorAll('main section table').length }; });
+    assert.equal(t.n, 1);
+    const col = (g, h) => { const i = t.h.findIndex((x, j) => x === h && t.groups[j] === g); assert.ok(i >= 0, `${g} ${h}`); return i; };
+    const rec = s => { const [w, l, ti] = s.split('-').map(Number); return [w, l, ti || 0]; };
+    const R = col('Regular Season', 'W-L-T'), P = col('Playoffs', 'W-L'), T = col('Total', 'W-L-T');
+    col('Total', 'Pct'); col('Total', 'PF'); col('Total', 'PF/G');
+    const W = col('Seasons', 'Winning'), L = col('Seasons', 'Losing');
+    assert.ok(t.rows.length > 10);
+    for (const r of t.rows) {
+      const reg = rec(r[R]), po = rec(r[P]), tot = rec(r[T]);
+      assert.deepEqual(tot, [reg[0] + po[0], reg[1] + po[1], reg[2]], r[0]);
+      const [win, of] = r[W].split(' of ').map(Number);
+      assert.ok(+r[L] >= 0 && win + +r[L] <= of, `${r[0]} winning ${r[W]} losing ${r[L]}`);
+    }
+    assert.ok(t.rows.some(r => rec(r[P])[0] > 0));
+    assert.ok(t.rows.some(r => +r[L] > 0));
     assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
+
+test('teams: losing seasons match the franchise page count', async () => {
+  const p = await openSite({ hash: 'teams' });
+  try {
+    const got = await p.evaluate(() => { const tb = document.querySelector('main section table'); const hr = tb.tHead.rows;
+      const h = [...hr[hr.length - 1].cells].map(c => c.textContent.replace(/[▲▼]/g, '').trim());
+      const r = [...tb.tBodies[0].rows].find(x => x.cells[0].textContent.includes('Hogganfield Hamsters'));
+      return { shown: +r.cells[h.indexOf('Losing')].textContent, want: wsInfo(teamSeasons('0026')).lose }; });
+    assert.equal(got.shown, got.want);
+    assert.ok(got.want > 0);
   } finally { await p.close2(); }
 });
 
