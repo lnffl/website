@@ -4173,6 +4173,39 @@ function route() {
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange', route);
+
+/* ---------- line up same-shaped tables ----------
+   Tables with the same headings in the same section (division standings, the scoring tables, the odds games...)
+   share one set of column widths, worked out from all of them the way a browser sizes one table: each column gets
+   at least its narrowest fit, then spare room in proportion to its natural width. If even the narrowest fit is too
+   wide for the screen, they all scroll sideways with the same columns. Reruns after any re-render, sort, tab switch
+   or resize. */
+const ALIGN = (() => {
+  const sig = t => [...t.tHead.rows[0].cells].map(c => c.textContent.replace(/[▲▼\s]/g, '')).join('|');
+  const usable = t => t.offsetParent && t.tHead && t.tHead.rows.length === 1 && !t.classList.contains('stk') && ![...t.tHead.rows[0].cells].some(c => c.colSpan > 1);
+  const widthsAt = (t, w) => { t.style.width = w; const r = [...t.tHead.rows[0].cells].map(c => c.getBoundingClientRect().width); t.style.width = ''; return r; };
+  const reset = t => { t.querySelector(':scope > colgroup[data-al]')?.remove(); t.style.tableLayout = ''; t.style.width = ''; };
+  function run() {
+    const groups = new Map();
+    for (const t of $app.querySelectorAll('table')) { if (t.querySelector(':scope > colgroup[data-al]') || t.style.tableLayout) reset(t); if (!usable(t)) continue;
+      const k = sig(t), home = t.closest('section') || t.closest('.part') || $app, m = groups.get(home) || groups.set(home, new Map()).get(home);
+      (m.get(k) || m.set(k, []).get(k)).push(t); }
+    for (const m of groups.values()) for (const list of m.values()) { if (list.length < 2) continue;
+      const nat = list.map(t => widthsAt(t, 'max-content')), mn = list.map(t => widthsAt(t, 'min-content'));
+      const N = nat[0].map((_, i) => Math.max(...nat.map(x => x[i]))), M = mn[0].map((_, i) => Math.max(...mn.map(x => x[i])));
+      const W = Math.min(...list.map(t => t.parentElement.clientWidth)), sN = N.reduce((a, b) => a + b, 0), sM = M.reduce((a, b) => a + b, 0);
+      const w = sN <= W ? N.map(x => x * W / sN) : sM <= W ? M.map((x, i) => x + (W - sM) * (N[i] - x) / Math.max(1e-9, sN - sM)) : M;
+      const total = w.reduce((a, b) => a + b, 0);
+      for (const t of list) { const cg = document.createElement('colgroup'); cg.dataset.al = '';
+        cg.innerHTML = w.map(x => `<col style="width:${x.toFixed(2)}px">`).join(''); t.prepend(cg); t.style.tableLayout = 'fixed'; t.style.width = total.toFixed(2) + 'px'; } }
+    obs.takeRecords();
+  }
+  let queued = false; const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; run(); }); } };
+  const obs = new MutationObserver(later);
+  obs.observe($app, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('resize', later); document.fonts?.ready.then(later);
+  return { run: later };
+})();
 route();
 
 
