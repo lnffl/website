@@ -27,4 +27,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      # a failure's details go into a public annotation too: the log itself needs a GitHub sign-in to read
+      - name: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test.log && exit 0
+          msg=$( (grep -E '^✖ |AssertionError|^ +[+-] |Error:' test.log || echo 'no failing test lines found; see the log') | head -60 | sed -e 's/%/%25/g' | sed -e ':a;N;$!ba;s/\n/%0A/g')
+          echo "::error title=Failing tests::$msg"
+          exit 1

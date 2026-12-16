@@ -31,15 +31,29 @@ export function session(email, id = '00000000-0000-0000-0000-0000000000b1') {
     user: { id, aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } };
 }
 
-/* api(route, request) -> {status, json} | undefined. Records every Supabase request in page.sbCalls. */
-export async function openSite({ hash = 'home', signedIn = null, api = () => undefined } = {}) {
+/* the site's own web fonts, from the @fontsource packages, so layout tests measure what visitors see on any computer
+   (blocked fonts fall back to whatever the machine has: Segoe UI on Windows, a much wider font on GitHub's Linux) */
+const FONTS = [['Barlow', 'barlow', [400, 500, 600, 700]], ['Saira Condensed', 'saira-condensed', [500, 600, 700, 800]]];
+const fontFile = (pkg, w) => path.join(path.dirname(require.resolve(`@fontsource/${pkg}/package.json`)), 'files', `${pkg}-latin-${w}-normal.woff2`);
+const FONT_CSS = FONTS.flatMap(([fam, pkg, ws]) => ws.map(w =>
+  `@font-face{font-family:'${fam}';font-style:normal;font-weight:${w};font-display:block;src:url(https://fonts.gstatic.com/t/${pkg}/${w}.woff2) format('woff2')}`)).join('\n');
+
+/* api(route, request) -> {status, json} | undefined. Records every Supabase request in page.sbCalls.
+   realFonts: serve the site's fonts instead of blocking them (for tests that measure widths). */
+export async function openSite({ hash = 'home', signedIn = null, api = () => undefined, realFonts = false } = {}) {
   const file = buildSite();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(5000); page.errors = []; page.sbCalls = [];
   page.on('pageerror', e => page.errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED|net::/.test(m.text())) page.errors.push(m.text()); });
-  await page.route(/^https:\/\/fonts\./, r => r.abort());
+  await page.route(/^https:\/\/fonts\./, r => {
+    if (!realFonts) return r.abort();
+    const u = new URL(r.request().url());
+    if (u.host === 'fonts.googleapis.com') return r.fulfill({ status: 200, contentType: 'text/css', body: FONT_CSS });
+    const m = u.pathname.match(/^\/t\/([\w-]+)\/(\d+)\.woff2$/);
+    return m ? r.fulfill({ status: 200, contentType: 'font/woff2', body: readFileSync(fontFile(m[1], m[2])) }) : r.abort();
+  });
   await page.route(/^https:\/\/cdn\.jsdelivr\.net\//, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: UMD }));
   await page.route(SB_URL + '/**', async r => {
     const req = r.request(); const u = new URL(req.url());
@@ -52,6 +66,7 @@ export async function openSite({ hash = 'home', signedIn = null, api = () => und
   if (signedIn) await page.addInitScript(s => localStorage.setItem('sb-test-auth-token', s), JSON.stringify(signedIn));
   await page.goto(pathToFileURL(file).href + '#' + hash);
   await page.waitForTimeout(600);
+  if (realFonts) await page.evaluate(() => document.fonts.ready);
   page.close2 = () => browser.close();
   return page;
 }
