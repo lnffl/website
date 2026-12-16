@@ -134,7 +134,7 @@ textarea.recap{width:100%;box-sizing:border-box;font:14px/1.5 ui-monospace,Menlo
 .cabcard{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:10px 12px}.cabcard h3{margin:0 0 6px;font:700 19px var(--display)}.cabcard.gone{opacity:.75}
 .shelf{border-bottom:3px solid var(--line);padding:6px 0 4px;margin-bottom:6px}.shelfh{font:600 13px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}.shelfh b{color:var(--fg)}
 .tro{display:flex;flex-wrap:wrap;gap:6px}
-.trophy{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:46px;padding:4px 6px;border-radius:4px 4px 0 0;background:var(--head);color:var(--fg);font-family:var(--display);line-height:1.05}
+.trophy{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;box-sizing:border-box;width:66px;height:62px;padding:4px 4px;white-space:nowrap;border-radius:4px 4px 0 0;background:var(--head);color:var(--fg);font-family:var(--display);line-height:1.05}
 .trophy:hover{text-decoration:none;outline:2px solid var(--red)}
 .trophy .ty{font-weight:700;font-size:15px}.trophy .tn{font-size:11.5px;color:var(--muted);letter-spacing:.03em}
 /* Larkybowl silver; conference and division titles in the AFC red and NFC blue (divisions from before conferences in the NFL's blue) */
@@ -2409,7 +2409,7 @@ function trophiesOf(fid) {
 function cabinetHTML(fid, opts = {}) {
   const t = trophiesOf(fid); const wc = fyears(fid).filter(y => STAND[y]?.[fid]?.hon?.wc).length;
   if (!t.length && !wc) return opts.quiet ? '' : '<p class="note">The cabinet is empty so far.</p>';
-  const shelf = (k, label) => { const l = t.filter(x => x.k === k); return l.length ? `<div class="shelf"><div class="shelfh">${label} <b>${l.length}</b></div><div class="tro">${l.map(x => `<a class="trophy ${k} ${confOf(fid, x.y).toLowerCase()}" href="#season-${x.y}" title="${esc(x.n)} ${x.y}">${k === 'title' ? LOMBARDI : k === 'conf' || k === 'div' ? CUP : ''}<span class="ty">${x.y}</span><span class="tn">${esc(k === 'title' ? x.n.replace('Larkybowl ', '') : k === 'conf' ? x.n.split(' ')[0] : k === 'div' ? x.n.replace(/^(AFC|NFC) /, '') : 'RS')}</span></a>`).join('')}</div></div>` : ''; };
+  const shelf = (k, label) => { const l = t.filter(x => x.k === k); return l.length ? `<div class="shelf"><div class="shelfh">${label} <b>${l.length}</b></div><div class="tro">${l.map(x => `<a class="trophy ${k} ${confOf(fid, x.y).toLowerCase()}" href="#season-${x.y}" title="${esc(x.n)} ${x.y}">${k === 'title' ? LOMBARDI : k === 'conf' || k === 'div' ? CUP : ''}<span class="ty">${x.y}</span><span class="tn">${esc(k === 'title' ? x.n.replace('Larkybowl ', '') : k === 'conf' ? x.n.split(' ')[0] : k === 'div' ? x.n.replace(/^(AFC|NFC|Larkyderry|LNFFL) /, '') : 'RS')}</span></a>`).join('')}</div></div>` : ''; };
   return `<div class="cabinet">${shelf('title', 'Larkybowls')}${shelf('conf', 'Conference titles')}${shelf('div', 'Division titles')}${shelf('rs', 'Regular season titles')}${wc ? `<div class="shelf"><div class="shelfh">Wild cards <b>${wc}</b></div></div>` : ''}</div>`;
 }
 function viewTrophies() {

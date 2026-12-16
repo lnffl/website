@@ -28,3 +28,15 @@ for (const scheme of ['light', 'dark']) test(`trophy room colours and icons by c
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
+
+test('trophy banners are all one width, and division names drop the old "Larkyderry" prefix', async () => {
+  const p = await openSite({ hash: 'trophies' });
+  try {
+    const r = await p.evaluate(() => ({ widths: [...new Set([...document.querySelectorAll('.trophy')].map(t => Math.round(t.getBoundingClientRect().width)))],
+      larky: [...document.querySelectorAll('.trophy.div .tn')].filter(e => /Larkyderry/.test(e.textContent)).length,
+      tall: [...new Set([...document.querySelectorAll('.trophy')].map(t => Math.round(t.getBoundingClientRect().height)))] }));
+    assert.equal(r.larky, 0);
+    assert.equal(r.widths.length, 1, `widths ${r.widths}`);
+    assert.equal(r.tall.length, 1, `heights ${r.tall}`);
+  } finally { await p.close2(); }
+});
