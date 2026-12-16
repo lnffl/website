@@ -440,12 +440,28 @@ function viewHome() {
   <section><h2>Seasons</h2><div class="yearbar">${YEARS.map(y=>`<a href="#season-${y}">${y}</a>`).join('')}</div></section>`;
 }
 
+/* conference record, strength of victory (combined win % of the teams beaten) and strength of schedule (of every
+   opponent, once per game) for each franchise in a season, regular season only, as on the Playoff Picture */
+const SEXTRA = {};
+function seasonExtra(y) { if (SEXTRA[y]) return SEXTRA[y];
+  const o = {}, st = f => STAND[y][f];
+  for (const g of G) { if (g.y !== y || g.t !== 'R') continue;
+    for (const [me, op, pf, pa] of [[g.a, g.b, g.pa, g.pb], [g.b, g.a, g.pb, g.pa]]) { const s = o[me] ||= { cw: 0, cl: 0, ct: 0, beat: [], opp: [] }; const r = pf > pa ? 'w' : pf < pa ? 'l' : 't';
+      if (confOf(me, y) && confOf(me, y) === confOf(op, y)) s['c' + r]++; s.opp.push(op); if (r === 'w') s.beat.push(op); } }
+  const wp = l => { let w = 0, n = 0; for (const f of l) { w += st(f).w + st(f).t / 2; n += st(f).w + st(f).l + st(f).t; } return n ? w / n : 0; };
+  for (const s of Object.values(o)) { s.sov = wp(s.beat); s.sos = wp(s.opp); s.conf = `${s.cw}-${s.cl}${s.ct ? '-' + s.ct : ''}`; }
+  return SEXTRA[y] = o; }
+const hasConfs = y => Object.keys(F).some(f => confOf(f, y));
+const extraCols = (y, ns) => { const x = f => seasonExtra(y)[f] || { conf: '', sov: 0, sos: 0, cw: 0, cl: 0, ct: 0 };
+  return [...(hasConfs(y) ? [{ h: 'Conf', l: 1, v: r => x(r.fid).conf, sv: r => { const e = x(r.fid); return (e.cw + e.ct / 2) / Math.max(1, e.cw + e.cl + e.ct); }, tip: 'Record against conference rivals', ns }] : []),
+    { h: 'SOV', v: r => x(r.fid).sov, f: r => p3(x(r.fid).sov), tip: 'Strength of victory: combined win % of the teams beaten', ns },
+    { h: 'SOS', v: r => x(r.fid).sos, f: r => p3(x(r.fid).sos), tip: 'Strength of schedule: combined win % of every opponent', ns }]; };
 function standingsTable(y, rows, compact) {
   const cols = [
     {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>tslink(r.fid,y)+(r.champ?' <span class="chip gold">Champ</span>':'')},
     ...(compact?[]:[{h:'Owner',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y))},{h:'Division',l:1,v:r=>F[r.fid]?.[y]?.div||''}]),
     {h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>pct(r.w,r.l,r.t),sv:r=>(r.w+r.t/2)/Math.max(1,r.w+r.l+r.t)+r.pf/1e7},
-    {h:'PF',v:r=>round1(r.pf)},{h:'PA',v:r=>round1(r.pa)},
+    ...(compact?[]:extraCols(y)),{h:'PF',v:r=>round1(r.pf)},{h:'PA',v:r=>round1(r.pa)},
     ...(compact?[]:[{h:'PF/G',v:r=>r.games?round1(r.pf/r.games):''},{h:'High',v:r=>r.hi||''},{h:'Seed',v:r=>r.seed||'',sv:r=>-(r.seed||99)},{h:'Playoffs',l:1,v:r=>r.pw+r.pl?`${r.pw}-${r.pl}`:'',sv:r=>r.pw*10-r.pl},{h:'Finish',l:1,v:r=>finishLabel(r),sv:r=>(r.champ?4:r.runner?3:r.titles?2:r.po?1:0)}])
   ];
   return table(cols, rows, {sort:cols.findIndex(c=>c.h==='Pct'), rowClass:r=>r.champ?'champ':''});
@@ -530,7 +546,7 @@ function divisionStandings(y) {
       {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>`${tslink(r.fid,y)} ${mark(r)}`,ns:1},{h:'Coach',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y)),ns:1},
       {h:'W',v:r=>r.w,ns:1},{h:'L',v:r=>r.l,ns:1},{h:'T',v:r=>r.t,ns:1},{h:'Pct',v:r=>pct(r.w,r.l,r.t),ns:1},{h:'GB',v:gb,ns:1},
       {h:'Div',l:1,v:r=>{const m=y>=2014&&MFLDIV[y]?.[r.fid];if(m)return m.replace(/-0$/,'');const o=dr[r.fid];return o?`${o.w}-${o.l}${o.t?'-'+o.t:''}`:'0-0'},ns:1,tip:'Record against division rivals'},
-      {h:'PF',v:r=>round1(r.pf),ns:1},{h:'PA',v:r=>round1(r.pa),ns:1},{h:'Strk',l:1,v:r=>streak(r.fid),ns:1},{h:'Seed',v:r=>r.seed||'',ns:1}
+      ...extraCols(y,1),{h:'PF',v:r=>round1(r.pf),ns:1},{h:'PA',v:r=>round1(r.pa),ns:1},{h:'Strk',l:1,v:r=>streak(r.fid),ns:1},{h:'Seed',v:r=>r.seed||'',ns:1}
     ], list, {sort:null, rowClass:r=>r.champ?'champ':''})}</div>`; };
   const byConf = confNames.length ? confNames.map(c => `<h3 class="confh">${esc(c)}</h3><div class="stack">${order.filter(d => conf(groups[d][0].fid) === c).map(block).join('')}</div>`).join('') : `<div class="stack">${order.map(block).join('')}</div>`;
   return byConf + `<p class="note">${ours ? `Order follows the league's tiebreakers, as on the <a href="#live-picture">Playoff Picture</a>.` : `Order follows MFL's final standings, so ties are broken the way MFL broke them.`} z = division champion, x = wild card. GB = games behind the division leader. Highlighted row = Larkybowl champion.</p>`;
@@ -2899,14 +2915,14 @@ function viewPicture() {
   const conf = c => { const { order } = PIC.out[c]; const seven = order.slice(0, 7), hunt = order.slice(7);
     const cut = PIC.S[order[6]], gb = f => { const s = PIC.S[f]; return ((cut.w - s.w) + (s.l - cut.l)) / 2; };
     const row = (f, i) => { const s = PIC.S[f]; const o = od[f];
-      return `<tr class="${i === 0 ? 'champ' : ''}"><td>${i + 1}</td><td class="l">${flink(f, CUR)}${tag(f)}${whyTxt(f, c)}</td><td class="l">${esc(PIC.div(f) || '')}</td><td>${rec(s)}</td><td>${drec(s)}</td><td>${crec(s)}</td><td>${fmt(round1(s.pf))}</td><td>${p3(PIC.SOV(f))}</td><td>${p3(PIC.SOS(f))}</td><td>${o ? pctS(o.po) : ''}</td></tr>`; };
+      return `<tr class="${i === 0 ? 'champ' : ''}"><td>${i + 1}</td><td class="l">${tslink(f, CUR)}${tag(f)}${whyTxt(f, c)}</td><td class="l">${esc(PIC.div(f) || '')}</td><td>${rec(s)}</td><td>${drec(s)}</td><td>${crec(s)}</td><td>${fmt(round1(s.pf))}</td><td>${p3(PIC.SOV(f))}</td><td>${p3(PIC.SOS(f))}</td><td>${o ? pctS(o.po) : ''}</td></tr>`; };
     const head = `<thead><tr><th class="ns">Seed</th><th class="ns l">Franchise</th><th class="ns l">Division</th><th class="ns">W-L-T</th><th class="ns">Div</th><th class="ns">Conf</th><th class="ns">PF</th><th class="ns" title="Strength of victory: combined win % of the teams beaten">SOV</th><th class="ns" title="Strength of schedule: combined win % of all opponents">SOS</th><th class="ns">Playoff odds</th></tr></thead>`;
-    const m = (a, b) => `<div class="game"><div><span><small>${a}</small>${flink(order[a - 1], CUR)}</span><span>${rec(PIC.S[order[a - 1]])}</span></div><div><span><small>${b}</small>${flink(order[b - 1], CUR)}</span><span>${rec(PIC.S[order[b - 1]])}</span></div></div>`;
+    const m = (a, b) => `<div class="game"><div><span><small>${a}</small>${tslink(order[a - 1], CUR)}</span><span>${rec(PIC.S[order[a - 1]])}</span></div><div><span><small>${b}</small>${tslink(order[b - 1], CUR)}</span><span>${rec(PIC.S[order[b - 1]])}</span></div></div>`;
     return `<section><h2>${c} Playoff Picture</h2>
     <div><div class="divh">Division leaders</div><div class="tw"><table>${head}<tbody>${seven.slice(0, 4).map(row).join('')}</tbody></table></div>
       <div class="divh" style="margin-top:12px">Wild cards</div><div class="tw"><table>${head}<tbody>${seven.slice(4).map((f, i) => row(f, i + 4)).join('')}</tbody></table></div></div>
-    <div class="grid2" style="margin-top:14px"><div><div class="divh">${SCHED.length ? 'If the season ended today' : 'Wild card round'}</div><div class="mgrid pmatch"><div class="game"><div><span><small>1</small>${flink(order[0], CUR)}</span><span>Bye</span></div></div>${m(2, 7)}${m(3, 6)}${m(4, 5)}</div>
-      </div><div><div class="divh">In the hunt</div><div class="tw"><table><thead><tr><th class="ns l">Franchise</th><th class="ns">W-L-T</th><th class="ns" title="Games behind the 7th seed">GB</th><th class="ns">SOV</th><th class="ns">SOS</th><th class="ns">Odds</th></tr></thead><tbody>${hunt.map(f => `<tr><td class="l">${flink(f, CUR)}${tag(f)}</td><td>${rec(PIC.S[f])}</td><td>${gb(f) <= 0 ? '–' : gb(f).toFixed(1).replace('.0', '')}</td><td>${p3(PIC.SOV(f))}</td><td>${p3(PIC.SOS(f))}</td><td>${od[f] ? pctS(od[f].po) : ''}</td></tr>`).join('')}</tbody></table></div></div></div></section>`; };
+    <div class="grid2" style="margin-top:14px"><div><div class="divh">${SCHED.length ? 'If the season ended today' : 'Wild card round'}</div><div class="mgrid pmatch"><div class="game"><div><span><small>1</small>${tslink(order[0], CUR)}</span><span>Bye</span></div></div>${m(2, 7)}${m(3, 6)}${m(4, 5)}</div>
+      </div><div><div class="divh">In the hunt</div><div class="tw"><table><thead><tr><th class="ns l">Franchise</th><th class="ns">W-L-T</th><th class="ns" title="Games behind the 7th seed">GB</th><th class="ns">SOV</th><th class="ns">SOS</th><th class="ns">Odds</th></tr></thead><tbody>${hunt.map(f => `<tr><td class="l">${tslink(f, CUR)}${tag(f)}</td><td>${rec(PIC.S[f])}</td><td>${gb(f) <= 0 ? '–' : gb(f).toFixed(1).replace('.0', '')}</td><td>${p3(PIC.SOV(f))}</td><td>${p3(PIC.SOS(f))}</td><td>${od[f] ? pctS(od[f].po) : ''}</td></tr>`).join('')}</tbody></table></div></div></div></section>`; };
   return `<section><h2>${CUR} Playoff Picture</h2><p class="note">${SCHED.length ? `Where every team would be seeded if the regular season ended today, after week ${LASTW} of ${LASTREG}.` : `The regular season is over: these are the final seeds under the league's tiebreakers, and the playoff field.`} Seven teams per conference go through: the four division winners take seeds 1–4, and the next three take the wild cards. Ties are broken with the league's current tiebreakers:</p>
   <ul class="note tbl"><li>Teams are ordered by overall win %, then ties are broken in order.</li><li><b>Within a division:</b> head-to-head, division record, record in common games (at least 4), conference record, strength of victory, strength of schedule, points scored.</li><li><b>Wild cards:</b> only the top club from each division can be compared. Then head-to-head (a sweep when three or more are tied), division record (only when the tied clubs share a division), conference record, record in common games (at least 4), strength of victory, strength of schedule, points scored.</li><li>MFL's own standings order stands in for the coin flip.</li></ul>
   <p class="note legend">${Object.values(FLAG).map(([k, t]) => `<span><span class="pflag f${k}">${k}</span> ${t}</span>`).join('')}</p>

@@ -64,3 +64,47 @@ test('season standings: team names open that team-season page', async () => {
     assert.ok(hrefs.filter(h => /^#team-\w+-2025$/.test(h)).length >= 32, 'every franchise in the standings');
   } finally { await p.close2(); }
 });
+
+test('Playoff Picture: every team name opens its team-season page', async () => {
+  const p = await openSite({ hash: 'live-picture' });
+  try {
+    const cur = await p.evaluate(() => CUR);
+    const hrefs = await p.$$eval('#app section a[href^="#team-"]', as => as.map(a => a.getAttribute('href')));
+    assert.ok(hrefs.length >= 32);
+    for (const h of hrefs) assert.match(h, new RegExp(`^#team-\\w+-${cur}$`), h);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
+
+/* conference record, strength of victory and strength of schedule on each season's standings */
+const standCols = (p, sel) => p.$$eval(sel, ts => ts.map(t => { const h = [...[...t.tHead.rows].pop().cells].map(c => c.textContent.replace(/[▲▼]/g, '').trim());
+  return { h, rows: [...t.tBodies[0].rows].map(r => Object.fromEntries([...r.cells].map((c, i) => [h[i], c.textContent.trim()]))) }; }));
+const expect = (p, y) => p.evaluate(y => { const o = {};
+  for (const g of G) { if (g.y !== y || g.t !== 'R') continue;
+    for (const [me, op, pf, pa] of [[g.a, g.b, g.pa, g.pb], [g.b, g.a, g.pb, g.pa]]) { const s = o[me] ||= { c: [0, 0, 0], beat: [], opp: [] }; const r = pf > pa ? 0 : pf < pa ? 1 : 2;
+      if (confOf(me, y) && confOf(me, y) === confOf(op, y)) s.c[r]++; s.opp.push(op); if (r === 0) s.beat.push(op); } }
+  const st = f => STAND[y][f], wp = l => { let w = 0, n = 0; for (const f of l) { w += st(f).w + st(f).t / 2; n += st(f).w + st(f).l + st(f).t; } return n ? (w / n).toFixed(3).replace(/^0/, '') : '.000'; };
+  return Object.fromEntries(Object.entries(o).map(([f, s]) => [fname(f, y), { conf: `${s.c[0]}-${s.c[1]}${s.c[2] ? '-' + s.c[2] : ''}`, sov: wp(s.beat), sos: wp(s.opp) }])); }, y);
+
+test('season standings show conference record, SOV and SOS in every view', async () => {
+  const p = await openSite({ hash: 'season-2025' });
+  try {
+    const want = await expect(p, 2025);
+    for (const sel of ['#stdiv table', '#stconf table', '#stlg table']) {
+      const ts = await standCols(p, sel); assert.ok(ts.length, sel);
+      for (const t of ts) { for (const k of ['Conf', 'SOV', 'SOS']) assert.ok(t.h.includes(k), `${sel} has ${k}`);
+        for (const r of t.rows) { const n = r.Franchise.replace(/\s+[zx]$|\s*Champ$/, '').trim(), w = want[n]; assert.ok(w, n);
+          assert.deepEqual([r.Conf, r.SOV, r.SOS], [w.conf, w.sov, w.sos], `${sel} ${n}`); } }
+    }
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
+
+test('seasons before conferences (to 2013) show SOV and SOS but no conference record', async () => {
+  const p = await openSite({ hash: 'season-2012' });
+  try {
+    const ts = await standCols(p, '#stdiv table, #stlg table');
+    assert.ok(ts.length);
+    for (const t of ts) { assert.ok(!t.h.includes('Conf')); assert.ok(t.h.includes('SOV') && t.h.includes('SOS')); }
+  } finally { await p.close2(); }
+});
