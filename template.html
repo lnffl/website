@@ -14,16 +14,16 @@
    Palette from the NFL masterbrand colours: Legacy Blue, Shield Blue, Impact Blue, Shield Red, Unity Red/Green, Impact Yellow. */
 :root{
   --bg:#f4f6f9; --panel:#ffffff; --fg:#0b1624; --muted:#56627a; --line:#d6dce6; --head:#e7ecf3;
-  --turf:#003369; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#0074ee; --win:#1d8147; --loss:#a00000; --hi:#dbe8fa; --hi-bar:#013369;
+  --turf:#003369; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#0074ee; --win:#1d8147; --loss:#a00000; --hi:#dbe8fa; --hi-bar:#013369; --afc:#d50a0a; --nfc:#013369;
   --display:"Saira Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Barlow","Segoe UI",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#08111d; --panel:#0f1b2b; --fg:#e6ecf5; --muted:#93a1b8; --line:#22324a; --head:#16243a;
-  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; color-scheme:dark}}
+  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; --afc:#d50a0a; --nfc:#0074ee; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#08111d; --panel:#0f1b2b; --fg:#e6ecf5; --muted:#93a1b8; --line:#22324a; --head:#16243a;
-  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; color-scheme:dark}
+  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; --afc:#d50a0a; --nfc:#0074ee; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -44,6 +44,8 @@ main.wrap{padding-block:20px 48px;display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--display);font-weight:800;font-size:40px;text-transform:uppercase;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
 h2{font-family:var(--display);font-weight:700;font-size:25px;margin:0 0 8px;letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
 h2::before{content:"";display:inline-block;width:5px;height:.8em;background:var(--red);margin-right:8px;vertical-align:-1px}
+/* a heading about one conference takes its colour (NFL AFC red, NFC Shield Blue; Impact Blue in dark mode, where Shield Blue disappears) */
+h2.afc::before{background:var(--afc)}h2.nfc::before{background:var(--nfc)}
 .sub{color:var(--muted);margin:4px 0 0}
 .meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px}
 .meta b{font-weight:700}
@@ -247,6 +249,10 @@ nav.main details[data-grp="history"] .dd,nav.main details[data-grp="honours"] .d
 <script>
 const DB = JSON.parse(document.getElementById('data').textContent);
 const $app = document.getElementById('app');
+/* tag each heading that names one conference (and not the other) so its dash takes that conference's colour */
+function confHeads() { for (const h of $app.querySelectorAll('h2')) { const t = h.textContent, a = /\bAFC\b/.test(t), n = /\bNFC\b/.test(t);
+  h.classList.toggle('afc', a && !n); h.classList.toggle('nfc', n && !a); } }
+new MutationObserver(confHeads).observe($app, { childList: true, subtree: true });
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = v => v == null || v === '' ? '' : (typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-GB') : v.toLocaleString('en-GB',{maximumFractionDigits:1})) : v);
 const pct = (w,l,t) => { const g=w+l+t; return g? ((w+t/2)/g).toFixed(3).replace(/^0/,'') : ''; };
