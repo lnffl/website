@@ -76,3 +76,18 @@ test('the draft redo is re-run within each conference draft and follows the AFC 
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
+
+test('the front page shows this season\'s standings by division, ordered by the league\'s own tiebreakers', async () => {
+  const p = await openSite({ hash: 'home' });
+  try {
+    const r = await p.evaluate(() => {
+      const sec = [...document.querySelectorAll('#app section')].find(s => s.querySelector('h2')?.textContent === `${CUR} Standings`);
+      const blocks = [...sec.querySelectorAll('h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6))]);
+      return { blocks, want: Object.keys(PIC.divOrder).length, wrong: blocks.filter(([d, f]) => f.join() !== (PIC.divOrder[d] || []).join()).map(([d]) => d) };
+    });
+    assert.equal(r.blocks.length, r.want);
+    assert.equal(r.blocks.flatMap(b => b[1]).length, 32);
+    assert.deepEqual(r.wrong, []);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});

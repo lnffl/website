@@ -79,6 +79,7 @@ tr.champ td{background:var(--hi)}
 tr.tot td{font-weight:700;border-top:2px solid var(--line)}
 .rW{color:var(--win);font-weight:700}.rL{color:var(--loss);font-weight:700}.rT{color:var(--muted);font-weight:700}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px}
+.divgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 18px;margin-bottom:6px}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
 .note{color:var(--muted);font-size:13px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -411,8 +412,8 @@ function viewHome() {
     {h:'Runner-up',l:1,v:r=>r.ru?fname(r.ru,r.y):'',f:r=>r.ru?flink(r.ru,r.y):''},
     {h:'Score',v:r=>r.score||''}], CHAMPS.slice().reverse())}
     <p class="note">Most titles: ${multi.slice(0,4).map(([f,n])=>`${flink(f)} ${n}`).join(' · ')}</p></section>
-  <section><h2>${CUR} Standings</h2>${standingsTable(CUR, cur, true)}</section>
   </div>
+  <section><h2>${CUR} Standings</h2>${homeDivStandings(cur)}</section>
   <section><h2>Seasons</h2><div class="yearbar">${YEARS.map(y=>`<a href="#season-${y}">${y}</a>`).join('')}</div></section>`;
 }
 
@@ -470,6 +471,22 @@ function bracketHTML(br, y) {
     return `<div class="game">${row(g.a)}${row(g.h)}</div>`;}).join('')}</div>`).join('')}</div></div>`;
 }
 
+/* front page: this season by division, ordered by the league's own tiebreakers (as on the Playoff Picture), AFC and
+   NFC side by side; falls back to the league table if the season has no divisions */
+function homeDivStandings(rows) {
+  const by = Object.fromEntries(rows.map(r => [r.fid, r])), D = PIC.divOrder, ds = Object.keys(D);
+  if (ds.length < 2) return standingsTable(CUR, rows, true);
+  const ties = rows.some(r => r.t);
+  const block = d => { const list = D[d].map(f => by[f]).filter(Boolean), lead = list[0];
+    const gb = r => { const v = ((lead.w - r.w) + (r.l - lead.l)) / 2; return v <= 0 ? '—' : (v % 1 ? v.toFixed(1) : v); };
+    return `<div><h3 class="divh">${esc(d)}</h3>${table([
+      {h:'Franchise',l:1,v:r=>fname(r.fid,CUR),f:r=>flink(r.fid,CUR),ns:1},{h:'W',v:r=>r.w,ns:1},{h:'L',v:r=>r.l,ns:1},
+      ...(ties?[{h:'T',v:r=>r.t,ns:1}]:[]),{h:'Pct',v:r=>pct(r.w,r.l,r.t),ns:1},{h:'GB',v:gb,ns:1}
+    ], list, {sort:null})}</div>`; };
+  const cfs = ['AFC', 'NFC'].map(c => [c, ds.filter(d => confOf(D[d][0], CUR) === c).sort()]).filter(([, l]) => l.length);
+  return `${cfs.map(([, l]) => `<div class="divgrid">${l.map(block).join('')}</div>`).join('')}
+  <p class="note">Each division is ordered by the league's tiebreakers, as on the <a href="#live-picture">Playoff Picture</a>. GB = games behind the division leader.</p>`;
+}
 function divisionStandings(y) {
   const rows = Object.values(STAND[y]).filter(r => r.games);
   const div = fid => F[fid]?.[y]?.div; const conf = fid => F[fid]?.[y]?.conf || '';
