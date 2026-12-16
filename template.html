@@ -275,6 +275,8 @@ const fyears = fid => Object.keys(F[fid]||{}).map(Number).sort((a,b)=>a-b);
 const fname = (fid, y) => { const m=F[fid]; if(!m) return fid; if (y && m[y]) return m[y].name; const ys=fyears(fid); return m[ys[ys.length-1]].name; };
 const fowner = (fid, y) => { const m=F[fid]; if(!m) return ''; if (y && m[y] && m[y].owner) return m[y].owner; if (y) return ''; const ys=fyears(fid).reverse(); for(const yy of ys) if(m[yy].owner) return m[yy].owner; return ''; };
 const flink = (fid, y) => `<a href="#team-${esc(fid)}">${esc(fname(fid,y))}</a>`;
+/* a franchise in one season: its schedule, results and roster that year */
+const tslink = (fid, y) => `<a href="#team-${esc(fid)}-${y}">${esc(fname(fid,y))}</a>`;
 
 /* ---------- games ---------- */
 const G = DB.games.map(([y,w,a,pa,b,pb,t,h]) => ({y,w,a,pa,b,pb,t,h}));
@@ -440,7 +442,7 @@ function viewHome() {
 
 function standingsTable(y, rows, compact) {
   const cols = [
-    {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>flink(r.fid,y)+(r.champ?' <span class="chip gold">Champ</span>':'')},
+    {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>tslink(r.fid,y)+(r.champ?' <span class="chip gold">Champ</span>':'')},
     ...(compact?[]:[{h:'Owner',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y))},{h:'Division',l:1,v:r=>F[r.fid]?.[y]?.div||''}]),
     {h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>pct(r.w,r.l,r.t),sv:r=>(r.w+r.t/2)/Math.max(1,r.w+r.l+r.t)+r.pf/1e7},
     {h:'PF',v:r=>round1(r.pf)},{h:'PA',v:r=>round1(r.pa)},
@@ -525,7 +527,7 @@ function divisionStandings(y) {
   const block = d => { const list = ours?.[d] ? groups[d].slice().sort((a, b) => ours[d].indexOf(a.fid) - ours[d].indexOf(b.fid)) : groups[d].slice().sort((a, b) => pctOf(b) - pctOf(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf); const lead = list[0];
     const gb = r => { const v = ((lead.w - r.w) + (r.l - lead.l)) / 2; return v <= 0 ? '—' : (v % 1 ? v.toFixed(1) : v); };
     return `<div><h3 class="divh">${esc(d)}</h3>${table([
-      {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>`${flink(r.fid,y)} ${mark(r)}`,ns:1},{h:'Coach',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y)),ns:1},
+      {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>`${tslink(r.fid,y)} ${mark(r)}`,ns:1},{h:'Coach',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y)),ns:1},
       {h:'W',v:r=>r.w,ns:1},{h:'L',v:r=>r.l,ns:1},{h:'T',v:r=>r.t,ns:1},{h:'Pct',v:r=>pct(r.w,r.l,r.t),ns:1},{h:'GB',v:gb,ns:1},
       {h:'Div',l:1,v:r=>{const m=y>=2014&&MFLDIV[y]?.[r.fid];if(m)return m.replace(/-0$/,'');const o=dr[r.fid];return o?`${o.w}-${o.l}${o.t?'-'+o.t:''}`:'0-0'},ns:1,tip:'Record against division rivals'},
       {h:'PF',v:r=>round1(r.pf),ns:1},{h:'PA',v:r=>round1(r.pa),ns:1},{h:'Strk',l:1,v:r=>streak(r.fid),ns:1},{h:'Seed',v:r=>r.seed||'',ns:1}
@@ -742,7 +744,7 @@ function viewTeam(fid) {
   ${frRecordsHTML(fid)}
   <section><h2>Season by Season</h2>${table([
     {h:'Year',v:r=>r.y,f:r=>`<a href="#season-${r.y}">${r.y}</a>`},{h:'Team',l:1,v:r=>fname(fid,r.y)},{h:'Owner',l:1,v:r=>fowner(fid,r.y),f:r=>clink(fowner(fid,r.y))},
-    {h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>pct(r.w,r.l,r.t)},
+    {h:'W-L-T',v:r=>r.w+r.t/2-r.l/1000,f:r=>`<a href="#team-${fid}-${r.y}" title="${r.y} schedule, results and roster">${r.w}-${r.l}-${r.t}</a>`,tip:'Click for that season\'s results'},{h:'Pct',v:r=>pct(r.w,r.l,r.t)},
     {h:'PF',v:r=>round1(r.pf)},{h:'PA',v:r=>round1(r.pa)},{h:'Seed',v:r=>r.seed||''},{h:'Playoffs',l:1,v:r=>r.pw+r.pl?`${r.pw}-${r.pl}`:''},{h:'Finish',l:1,v:r=>finishLabel(r)}
   ], s.slice().reverse(), {rowClass:r=>r.champ?'champ':''})}</section>
   <section><h2>Trophy Cabinet</h2>${cabinetHTML(fid)}</section>
@@ -753,6 +755,49 @@ function viewTeam(fid) {
   <section><h2>Head-to-Head</h2>${table([
     {h:'Opponent',l:1,v:r=>fname(r.opp),f:r=>`${flink(r.opp)} <a class="note" href="#h2h-${fid}-${r.opp}">rivalry</a>`},{h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>pct(r.w,r.l,r.t),sv:r=>(r.w+r.t/2)/Math.max(1,r.w+r.l+r.t)},{h:'PO',l:1,v:r=>r.pw+r.pl?`${r.pw}-${r.pl}`:''},{h:'PF',v:r=>round1(r.pf)},{h:'PA',v:r=>round1(r.pa)}
   ], Object.values(hh), {sort:1})}</section></div>`;
+}
+
+/* one franchise's season on one page: summary, every game in order, and who played for it */
+function viewTeamSeason(fid, y) {
+  const r = STAND[y]?.[fid], fy = F[fid]?.[y];
+  if (!r || !fy) return notFound();
+  const yrs = fyears(fid), i = yrs.indexOf(y), prev = yrs[i - 1], next = yrs[i + 1];
+  const rows = Object.values(STAND[y]).filter(x => x.games);
+  const rank = (k, asc) => 1 + rows.filter(x => asc ? x[k] < r[k] : x[k] > r[k]).length;
+  const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const games = G.filter(g => g.y === y && (g.a === fid || g.b === fid)).sort((a, b) => (a.t === 'P') - (b.t === 'P') || a.w - b.w);
+  /* weekly comparisons as elsewhere on the site: regular-season weeks, each franchise once (a double header is one lineup, one score) */
+  const wkScores = {}; for (const g of G) if (g.y === y && g.t === 'R') { const m = wkScores[g.w] ||= {}; m[g.a] = g.pa; m[g.b] = g.pb; }
+  let w = 0, l = 0, t = 0;
+  const sched = games.map(g => { const { pf, pa, opp } = side(g, fid), rs = res(pf, pa);
+    if (g.t === 'R') { if (rs === 'W') w++; else if (rs === 'L') l++; else t++; }
+    if (g.t !== 'R') return { g, pf, pa, opp, rs, rec: '' };
+    const sc = Object.entries(wkScores[g.w]).filter(([f]) => f !== fid).map(([, v]) => v);
+    return { g, pf, pa, opp, rs, rec: `${w}-${l}${t ? '-' + t : ''}`, wr: 1 + sc.filter(x => x > pf).length, n: sc.length + 1, allW: sc.filter(x => x < pf).length, allL: sc.filter(x => x > pf).length }; });
+  const ag = {}; for (const p of PW) if (p.fid === fid && p.y === y) { const a = ag[p.pid] ||= { pid: p.pid, wk: 0, gs: 0, spts: 0, best: 0 }; a.wk++; if (p.st) { a.gs++; a.spts += p.pts; a.best = Math.max(a.best, p.pts); } }
+  const roster = Object.values(ag);
+  const div = fy.div ? `${CONF(fid, y) && !fy.div.startsWith(CONF(fid, y)) ? CONF(fid, y) + ' ' : ''}${esc(fy.div)}` : '';
+  const done = regDone(y), fin = finishLabel(r);
+  return `<div><span class="tlogo" data-tlogo="${fid}">${teamLogoImg(fid)}</span><p class="note"><a href="#team-${fid}">${esc(fname(fid))}</a> · <a href="#season-${y}">${y} season</a></p>
+  <h1>${y} ${esc(fname(fid, y))}</h1>
+  <div class="meta"><span><b>Owner:</b> ${clink(fowner(fid, y)) || '—'}</span><span><b>Record:</b> ${r.w}-${r.l}${r.t ? '-' + r.t : ''}${done ? '' : ' (so far)'}</span>${div ? `<span><b>Division:</b> ${div}</span>` : ''}${r.seed ? `<span><b>Seed:</b> ${r.seed}</span>` : ''}${r.pw + r.pl ? `<span><b>Playoffs:</b> ${r.pw}-${r.pl}</span>` : ''}</div>
+  <div class="meta"><span><b>Points for:</b> ${fmt(round1(r.pf))} (${ord(rank('pf'))} of ${rows.length})</span><span><b>Points against:</b> ${fmt(round1(r.pa))} (${ord(rank('pa', true))} fewest)</span><span><b>Best week:</b> ${r.hi}</span></div>
+  ${fin ? `<p class="sub">${fin}</p>` : ''}
+  <p class="note">${prev ? `<a href="#team-${fid}-${prev}">← ${prev}</a>` : ''}${prev && next ? ' · ' : ''}${next ? `<a href="#team-${fid}-${next}">${next} →</a>` : ''}</p></div>
+  <section><h2>Schedule &amp; Results</h2>${table([
+    { h: 'Wk', v: x => x.g.w + (x.g.t === 'P' ? 100 : 0), f: x => x.g.t === 'P' ? `${x.g.w} <span class="chip">PO</span>` : x.g.w },
+    { h: 'Opponent', l: 1, v: x => fname(x.opp, y), f: x => `${flink(x.opp, y)} <span class="note">${esc(fowner(x.opp, y) || '')}</span>` },
+    { h: 'Result', l: 1, v: x => x.rs, f: x => `<b class="r${x.rs}">${x.rs}</b>` },
+    { h: 'Score', v: x => x.pf, f: x => `<a href="#game-${gameId(x.g)}">${x.pf}–${x.pa}</a>` },
+    { h: 'Record', l: 1, v: x => x.rec, ns: 1 },
+    { h: 'Wk Rank', v: x => x.wr ?? 99, f: x => x.wr ? `${ord(x.wr)} <span class="note">of ${x.n}</span>` : '', tip: 'Where this score ranked among every team that week' },
+    { h: 'All-Play', l: 1, v: x => x.allW ?? -1, f: x => x.wr ? `${x.allW}-${x.allL}` : '', tip: 'Record if this score had played every other team that week' }
+  ], sched)}<p class="note">Click a score for the box score. Wk Rank and All-Play compare regular-season scores with every team that week; in a double-header week the one score counts once. PO = playoff game.</p></section>
+  <section><h2>Roster</h2>${roster.length ? table([
+    { h: 'Player', l: 1, v: x => pname(x.pid), f: x => plinkF(x.pid, fid) }, { h: 'Pos', l: 1, v: x => P[x.pid]?.pos || '' },
+    { h: 'Wks', v: x => x.wk, tip: 'Weeks on the roster' }, { h: 'Starts', v: x => x.gs }, { h: 'Lineup Pts', v: x => round1(x.spts) },
+    { h: 'Pts/Start', v: x => x.gs ? x.spts / x.gs : 0, f: x => x.gs ? (x.spts / x.gs).toFixed(1) : '' }, { h: 'Best Wk', v: x => x.best }
+  ], roster, { sort: 4 }) : `<p class="note">No lineups for ${y}: ${y >= 2011 && y <= 2013 ? 'they were on NFL.com and are no longer available.' : 'none on record.'}</p>`}</section>`;
 }
 
 function viewPlayers() {
@@ -4220,6 +4265,7 @@ function routeParts(h) {
   else if (h==='seasons') { html=viewSeasons(); after=seasonsAfter; }
   else if ((m=h.match(/^season-(\d{4})$/))) { html=viewSeason(m[1]); after=()=>seasonAfter(m[1]); }
   else if (h==='teams') html=viewTeams();
+  else if ((m=h.match(/^team-(\w+)-(\d{4})$/))) html=viewTeamSeason(m[1], +m[2]);
   else if ((m=h.match(/^team-(\w+)$/))) html=viewTeam(m[1]);
   else if (h==='players') { html=viewPlayers(); after=playersAfter; }
   else if ((m=h.match(/^player-(\w+?)(?:-(\d{4}))?$/))) { html=viewPlayer(m[1], m[2]); after=()=>playerAfter(m[1], m[2]); }

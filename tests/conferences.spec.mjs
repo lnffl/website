@@ -10,7 +10,7 @@ test('season standings have By division, By conference and League tabs; conferen
     assert.deepEqual(await p.$$eval('[data-sv]', bs => bs.map(b => b.textContent)), ['By division', 'By conference', 'League']);
     await p.click('[data-sv="conf"]');
     const r = await p.evaluate(() => [...document.querySelectorAll('#stconf h3')].map(h => {
-      const fids = [...h.nextElementSibling.querySelectorAll('tbody tr td:first-child a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6));
+      const fids = [...h.nextElementSibling.querySelectorAll('tbody tr td:first-child a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6).split('-')[0]);
       return [h.textContent, fids.length, fids.every(f => confOf(f, 2025) === h.textContent)]; }));
     assert.deepEqual(r, [['AFC', 16, true], ['NFC', 16, true]]);
     assert.equal(await p.$eval('#stdiv', e => e.hidden), true);
@@ -35,7 +35,7 @@ test('draft and auction split by conference, with each conference draft numbered
       await p.click(`[data-dc="${c}"]`);
       const r = await p.evaluate(c => {
         const secs = [...document.querySelectorAll('#app section')].filter(s => s.offsetParent);
-        const fids = s => [...s.querySelectorAll('tbody a[href^="#team-"]')].filter(a => a.offsetParent).map(a => a.getAttribute('href').slice(6));
+        const fids = s => [...s.querySelectorAll('tbody a[href^="#team-"]')].filter(a => a.offsetParent).map(a => a.getAttribute('href').slice(6).split('-')[0]);
         const draft = secs.find(s => s.querySelector('h2')?.textContent === 'Draft'), auc = secs.find(s => s.querySelector('h2')?.textContent === 'Auction');
         const ov = [...draft.querySelectorAll('tbody tr')].filter(t => t.offsetParent).map(t => +t.children[2].textContent);
         return { draft: fids(draft).length, auc: fids(auc).length, mine: [...fids(draft), ...fids(auc)].every(f => confOf(f, 2025) === c), ov: [Math.min(...ov), Math.max(...ov)] };
@@ -65,7 +65,7 @@ test('the draft redo is re-run within each conference draft and follows the AFC 
         const sec = [...document.querySelectorAll('#app section')].find(s => s.querySelector('h2')?.textContent === 'Draft Redo');
         const tabs = [...sec.querySelectorAll('table')].filter(t => t.offsetParent);
         const col = (t, i) => [...t.querySelectorAll('tbody tr')].map(tr => tr.children[i].textContent.trim());
-        const fids = [...tabs[0].querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6));
+        const fids = [...tabs[0].querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6).split('-')[0]);
         const nums = a => a.map(Number).sort((x, z) => x - z).join();
         return { tables: tabs.length, teams: fids.length, mine: fids.every(f => confOf(f, 2025) === c),
           redo: nums(col(tabs[0], 0)) === nums(Array.from({ length: 32 }, (_, i) => i + 1)), went: Math.max(...col(tabs[0], 3).map(Number)),
@@ -82,7 +82,7 @@ test('the front page shows this season\'s standings by division, ordered by the 
   try {
     const r = await p.evaluate(() => {
       const sec = [...document.querySelectorAll('#app section')].find(s => s.querySelector('h2')?.textContent === `${CUR} Standings`);
-      const blocks = [...sec.querySelectorAll('h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6))]);
+      const blocks = [...sec.querySelectorAll('h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6).split('-')[0])]);
       return { blocks, want: Object.keys(PIC.divOrder).length, wrong: blocks.filter(([d, f]) => f.join() !== (PIC.divOrder[d] || []).join()).map(([d]) => d) };
     });
     assert.equal(r.blocks.length, r.want);
@@ -96,7 +96,7 @@ test('the current season page orders its divisions by the league\'s tiebreakers,
   const p = await openSite({ hash: 'season-2026' });
   try {
     const r = await p.evaluate(() => {
-      const blocks = [...document.querySelectorAll('#stdiv h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6))]);
+      const blocks = [...document.querySelectorAll('#stdiv h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6).split('-')[0])]);
       return { n: blocks.length, wrong: blocks.filter(([d, f]) => f.join() !== (PIC.divOrder[d] || []).join()).map(([d]) => d), note: document.querySelector('#stdiv p.note').textContent };
     });
     assert.equal(r.n, 8); assert.deepEqual(r.wrong, []);
