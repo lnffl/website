@@ -91,3 +91,16 @@ test('the front page shows this season\'s standings by division, ordered by the 
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
+
+test('the current season page orders its divisions by the league\'s tiebreakers, and says so', async () => {
+  const p = await openSite({ hash: 'season-2026' });
+  try {
+    const r = await p.evaluate(() => {
+      const blocks = [...document.querySelectorAll('#stdiv h3.divh')].map(h => [h.textContent, [...h.nextElementSibling.querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6))]);
+      return { n: blocks.length, wrong: blocks.filter(([d, f]) => f.join() !== (PIC.divOrder[d] || []).join()).map(([d]) => d), note: document.querySelector('#stdiv p.note').textContent };
+    });
+    assert.equal(r.n, 8); assert.deepEqual(r.wrong, []);
+    assert.match(r.note, /league's tiebreakers/); assert.doesNotMatch(r.note, /MFL broke them/);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});

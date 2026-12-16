@@ -499,7 +499,9 @@ function divisionStandings(y) {
   const confNames = [...new Set(rows.map(r => conf(r.fid)))].filter(Boolean);
   const order = Object.keys(groups).sort((a, b) => (conf(groups[a][0].fid)).localeCompare(conf(groups[b][0].fid)) || a.localeCompare(b));
   const mark = r => r.hon?.div ? '<span class="chip" title="Division champion">z</span>' : r.hon?.wc ? '<span class="chip" title="Wild card">x</span>' : '';
-  const block = d => { const list = groups[d].slice().sort((a, b) => pctOf(b) - pctOf(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf); const lead = list[0];
+  /* the current season follows the league's own tiebreakers (as on the Playoff Picture); past seasons keep MFL's final order */
+  const ours = y === CUR && PIC.divOrder;
+  const block = d => { const list = ours?.[d] ? groups[d].slice().sort((a, b) => ours[d].indexOf(a.fid) - ours[d].indexOf(b.fid)) : groups[d].slice().sort((a, b) => pctOf(b) - pctOf(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf); const lead = list[0];
     const gb = r => { const v = ((lead.w - r.w) + (r.l - lead.l)) / 2; return v <= 0 ? '—' : (v % 1 ? v.toFixed(1) : v); };
     return `<div><h3 class="divh">${esc(d)}</h3>${table([
       {h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>`${flink(r.fid,y)} ${mark(r)}`,ns:1},{h:'Coach',l:1,v:r=>fowner(r.fid,y),f:r=>clink(fowner(r.fid,y)),ns:1},
@@ -508,7 +510,7 @@ function divisionStandings(y) {
       {h:'PF',v:r=>round1(r.pf),ns:1},{h:'PA',v:r=>round1(r.pa),ns:1},{h:'Strk',l:1,v:r=>streak(r.fid),ns:1},{h:'Seed',v:r=>r.seed||'',ns:1}
     ], list, {sort:null, rowClass:r=>r.champ?'champ':''})}</div>`; };
   const byConf = confNames.length ? confNames.map(c => `<h3 class="confh">${esc(c)}</h3><div class="stack">${order.filter(d => conf(groups[d][0].fid) === c).map(block).join('')}</div>`).join('') : `<div class="stack">${order.map(block).join('')}</div>`;
-  return byConf + `<p class="note">Order follows MFL's final standings, so ties are broken the way MFL broke them. z = division champion, x = wild card. GB = games behind the division leader. Highlighted row = Larkybowl champion.</p>`;
+  return byConf + `<p class="note">${ours ? `Order follows the league's tiebreakers, as on the <a href="#live-picture">Playoff Picture</a>.` : `Order follows MFL's final standings, so ties are broken the way MFL broke them.`} z = division champion, x = wild card. GB = games behind the division leader. Highlighted row = Larkybowl champion.</p>`;
 }
 /*SEASON-START*/
 /* ================= SEASON PAGE: THE STORY OF THE SEASON ================= */
