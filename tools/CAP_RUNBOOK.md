@@ -38,6 +38,8 @@ app's built-in browser on Mark's computer (MFL is blocked from the cloud). It mu
   (Save status counts the drops imported on that page load). If the tab shows "Page not found" or a Sign in link instead of
   the Admin page, Mark is signed out: change nothing, notify him to sign in to lnffl.com in the Claude app's browser pane,
   and stop. Do MFL and Spotrac in a second tab.
+- MFL sign-in: before importing anything, open the step 4 salary adjustments page in the second tab. If MFL sends it to
+  a login page, Mark is signed out of MFL: change nothing, notify him to log in to MFL in the Claude app's browser pane, and stop.
 - Spotrac: if a privacy dialog appears, choose the option that declines optional cookies. Run spotrac.js with the
   javascript tool by putting `await ` in front of the file's last expression; it either returns JSON text or throws.
 - Admin forms: set the Cap Sync textarea's value to the whole of import.json and click Import drops, then read the message
