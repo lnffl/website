@@ -3862,8 +3862,8 @@ function signInPrompt(what) {
   if (!onCfg()) return `<p class="note banner">Sign-in isn't available on this copy of the site.</p>`;
   if (ON.user && !ON.member) return `<p class="note banner">You're signed in as ${esc(ON.user.email)}, but that email isn't on the LNFFL members list. Ask the commissioner to add it. <a href="#" data-on="signout">Sign out</a></p>`;
   const msg = `<p class="note" id="onmsg" role="status">${esc(ON.msg)}</p>`;
-  if (ON.sentTo) return `<section class="onbox"><h2>Check your email</h2><p>We've sent a sign-in link and a 6-digit code to <b>${esc(ON.sentTo)}</b>. Open the link on this device, or type the code here.</p>
-    <form data-on="code"><label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label> <button type="submit">Sign in</button> <a href="#" data-on="restart">Use a different email</a></form>${msg}</section>`;
+  if (ON.sentTo) return `<section class="onbox"><h2>Check your email</h2><p>We've sent a sign-in link and a code to <b>${esc(ON.sentTo)}</b>. Open the link on this device, or type the code here.</p>
+    <form data-on="code"><label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label> <button type="submit">Sign in</button> <a href="#" data-on="restart">Use a different email</a></form>${msg}</section>`;
   return `<section class="onbox"><h2>Sign in</h2><p>Sign in to ${esc(what)}. League members only: use the email the commissioner has for you.</p>
     <form data-on="signin"><label>Email <input type="email" name="email" autocomplete="email" required></label> <button type="submit">Email me a sign-in link</button></form>${msg}</section>`;
 }
@@ -3893,7 +3893,7 @@ document.addEventListener('submit', async e => {
     else { ON.sentTo = email; ON.msg = ''; }
     onRerender();
   } else if (f.dataset.on === 'code') {
-    const { error } = await ON.sb.auth.verifyOtp({ email: ON.sentTo, token: f.code.value.trim(), type: 'email' });
+    const { error } = await ON.sb.auth.verifyOtp({ email: ON.sentTo, token: f.code.value.replace(/\D/g, ''), type: 'email' });
     if (error) { ON.msg = 'That code didn\'t work. Check it, or ask for a new email.'; onRerender(); }
     else { ON.sentTo = null; ON.msg = ''; }
   }

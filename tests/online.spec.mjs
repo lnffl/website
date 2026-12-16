@@ -26,6 +26,20 @@ test('sending the form asks Supabase for a sign-in email', async () => {
   } finally { await p.close2(); }
 });
 
+test('the emailed code is sent to Supabase whole, whether Supabase sends 6 or 8 digits', async () => {
+  for (const code of ['12345678', '123456']) {
+    const p = await openSite({ hash: 'signin', api: c => c.path === '/auth/v1/otp' ? { json: {} } : c.path === '/auth/v1/verify' ? { status: 403, json: { code: 403, msg: 'expired' } } : undefined });
+    try {
+      await p.fill('form[data-on="signin"] input[type=email]', 'grant@example.com');
+      await p.click('form[data-on="signin"] button'); await p.waitForTimeout(300);
+      assert.doesNotMatch(await p.textContent('.onbox'), /6-digit/);
+      await p.locator('form[data-on="code"] input[name=code]').pressSequentially(` ${code} `);
+      await p.click('form[data-on="code"] button'); await p.waitForTimeout(300);
+      assert.equal(p.sbCalls.find(c => c.path === '/auth/v1/verify')?.body?.token, code);
+    } finally { await p.close2(); }
+  }
+});
+
 test('an email not on the members list gets the hook\'s message', async () => {
   const p = await openSite({ hash: 'signin', api: c => c.path === '/auth/v1/otp' ? { status: 403, json: { code: 403, msg: "This email isn't on the LNFFL members list. Ask the commissioner." } } : undefined });
   try {
