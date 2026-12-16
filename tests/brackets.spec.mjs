@@ -53,3 +53,21 @@ test('the current bracket reseeds after the wildcard round, on the Brackets page
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
+
+test('the playoff record book lists the highest losing playoff scores, losing team first', async () => {
+  const p = await openSite({ hash: 'rb-playoffs' });
+  try {
+    const r = await p.evaluate(() => {
+      const card = [...document.querySelectorAll('#app section.rbcard')].find(s => s.querySelector('h2')?.textContent === 'Highest Losing Playoff Score');
+      if (!card) return null;
+      const row = card.querySelector('tbody tr');
+      const lost = G.filter(g => g.t === 'P' && g.pa !== g.pb).map(g => Math.min(g.pa, g.pb));
+      const top = G.filter(g => g.t === 'P' && g.pa !== g.pb && Math.min(g.pa, g.pb) === Math.max(...lost))[0];
+      return { shown: row.querySelector('b').textContent, want: fmt(round1(Math.max(...lost))),
+        team: row.querySelector('a[href^="#team-"]').getAttribute('href').slice(6), loser: top.pa < top.pb ? top.a : top.b };
+    });
+    assert.ok(r, 'no Highest Losing Playoff Score record');
+    assert.equal(r.shown, r.want); assert.equal(r.team, r.loser);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});

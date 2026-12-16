@@ -1337,6 +1337,7 @@ const RB = (() => {
     add(C, `Highest ${pre}Combined Score`, gm, g => g.comb, { fmt: dec1, ctx: mctx, team: g => g.hi, alt2: [`Lowest ${pre}Combined Score`, g => -g.comb], fmt2: x => dec1(-x) });
     add(C, `Biggest ${pre}Blowout`, gm, g => g.mar, { fmt: dec1, ctx: mctx, team: g => g.hi });
     add(C, `Narrowest ${pre}Win`, gm.filter(g => g.mar > 0), g => -g.mar, { fmt: x => dec1(-x), ctx: mctx, team: g => g.hi });
+    if (typ === 'P') add(C, 'Highest Losing Playoff Score', gm.filter(g => g.mar > 0), g => g.ls, { fmt: dec1, ctx: mctx, team: g => g.lo });
   }
   add(M, 'Highest Points Share', sides.filter(s => s.share != null), r => r.share, { fmt: x => x.toFixed(1) + '%', ctx: gctx, alt: 'Lowest' });
   // Roster
