@@ -137,11 +137,9 @@ textarea.recap{width:100%;box-sizing:border-box;font:14px/1.5 ui-monospace,Menlo
 .trophy{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:46px;padding:4px 6px;border-radius:4px 4px 0 0;background:var(--head);color:var(--fg);font-family:var(--display);line-height:1.05}
 .trophy:hover{text-decoration:none;outline:2px solid var(--red)}
 .trophy .ty{font-weight:700;font-size:15px}.trophy .tn{font-size:11.5px;color:var(--muted);letter-spacing:.03em}
-/* Larkybowl silver; conference titles in the AFC red and NFC blue; division titles white with the conference colour */
+/* Larkybowl silver; conference and division titles in the AFC red and NFC blue (divisions from before conferences in the NFL's blue) */
 .trophy.title{background:linear-gradient(160deg,#f4f5f6 0%,#c9cdd2 45%,#e6e8eb 70%,#a9aeb4 100%);color:#22262b;border:1px solid #9aa0a6}.trophy.title .tn{color:#454b52}
-.trophy.conf{background:#013369;color:#fff}.trophy.conf.afc{background:#d50a0a}.trophy.conf .tn{color:#e8edf5}
-.trophy.div{background:#fff;color:#22262b;border:1px solid #c9cdd2}.trophy.div .tn{color:#5b636b}.trophy.div.afc,.trophy.div.afc .tn{color:#d50a0a}.trophy.div.nfc,.trophy.div.nfc .tn{color:#013369}
-.trophy.div.afc{border-color:#d50a0a}.trophy.div.nfc{border-color:#013369}
+.trophy.conf,.trophy.div{background:#013369;color:#fff}.trophy.conf.afc,.trophy.div.afc{background:#d50a0a}.trophy.conf .tn,.trophy.div .tn{color:#e8edf5}
 .cup,.lombardi{width:20px;height:20px;display:block}
 .tl{border-left:3px solid var(--red);margin-left:8px}
 .tli{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:6px 0 10px 12px;position:relative}

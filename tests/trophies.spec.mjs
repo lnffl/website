@@ -22,8 +22,9 @@ for (const scheme of ['light', 'dark']) test(`trophy room colours and icons by c
     assert.ok(r.title.every(t => /gradient/.test(t.img)), 'silver gradient');
     /* conference titles: AFC red, NFC blue, white text, the cup icon */
     for (const t of r.conf) assert.deepEqual([t.bg, t.fg, t.icon], [t.conf === 'AFC' ? RED : BLUE, WHITE, 'cup'], JSON.stringify(t));
-    /* division titles: white with the conference colour for the writing, the cup icon */
-    for (const t of r.div) assert.deepEqual([t.bg, t.fg, t.icon], [WHITE, t.conf === 'AFC' ? RED : t.conf === 'NFC' ? BLUE : t.fg, 'cup'], JSON.stringify(t));
+    /* division titles look like conference titles: AFC red, NFC blue, white text; years before conferences in the NFL's blue */
+    for (const t of r.div) assert.deepEqual([t.bg, t.fg, t.icon], [t.conf === 'AFC' ? RED : BLUE, WHITE, 'cup'], JSON.stringify(t));
+    assert.ok(r.div.some(t => !t.conf), 'a division title from before conferences is on the page');
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
