@@ -14,16 +14,16 @@
    Palette from the NFL masterbrand colours: Legacy Blue, Shield Blue, Impact Blue, Shield Red, Unity Red/Green, Impact Yellow. */
 :root{
   --bg:#f4f6f9; --panel:#ffffff; --fg:#0b1624; --muted:#56627a; --line:#d6dce6; --head:#e7ecf3;
-  --turf:#003369; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#0074ee; --win:#1d8147; --loss:#a00000; --hi:#fff4c7;
+  --turf:#003369; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#0074ee; --win:#1d8147; --loss:#a00000; --hi:#dbe8fa; --hi-bar:#013369;
   --display:"Saira Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Barlow","Segoe UI",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#08111d; --panel:#0f1b2b; --fg:#e6ecf5; --muted:#93a1b8; --line:#22324a; --head:#16243a;
-  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#2e2a10; color-scheme:dark}}
+  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#08111d; --panel:#0f1b2b; --fg:#e6ecf5; --muted:#93a1b8; --line:#22324a; --head:#16243a;
-  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#2e2a10; color-scheme:dark}
+  --turf:#0074ee; --turf-ink:#ffffff; --mast:#001d3c; --red:#d50a0a; --gold:#ffc800; --link:#5aa9ff; --win:#11b154; --loss:#ff6b6b; --hi:#0f325c; --hi-bar:#0074ee; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 a{color:var(--link);text-decoration:none} a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -75,7 +75,9 @@ th.ns{cursor:default}
 th.sorted{color:var(--fg)}
 td.l,th.l{text-align:left}
 tbody tr:hover{background:var(--head)}
-tr.champ td{background:var(--hi)}
+.tlogo{float:right;margin:0 0 8px 16px}.tlogo:empty{display:none}.tlogo img{display:block;width:120px;height:120px;object-fit:contain}
+@media (max-width:600px){.tlogo img{width:72px;height:72px}}
+tr.champ td{background:var(--hi)}tr.champ>td:first-child{box-shadow:inset 4px 0 var(--hi-bar)}
 tr.tot td{font-weight:700;border-top:2px solid var(--line)}
 .rW{color:var(--win);font-weight:700}.rL{color:var(--loss);font-weight:700}.rT{color:var(--muted);font-weight:700}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px}
@@ -308,6 +310,11 @@ const CHAMPS = YEARS.map(y => { const m=(BR[y]||[]).find(b=>b.main); return m &&
    points for breaks ties); wild card (any other playoff team in a season with divisions); regular season champion (best
    record in the league, points for breaks ties). Decided only once a season is finished. */
 const confOf = (fid, y) => { const c = F[fid]?.[y]?.conf || ''; return /^A|American/.test(c) ? 'AFC' : /^N|National/.test(c) ? 'NFC' : ''; };
+/* Rookie drafts (2015 on) with each pick numbered within its own draft: where the AFC and NFC drafted separately
+   (pick numbers repeat), each conference's picks run from 1 on their own. 2009 was a full redraft, a different thing. */
+const ROOKIE_FROM = 2015;
+function rookiePicks() { return Object.keys(DB.drafts).filter(y => +y >= ROOKIE_FROM).flatMap(y => { const ps = DB.drafts[y] || []; const sep = new Set(ps.map(p => p[0] + '.' + p[1])).size < ps.length;
+  return (sep ? ['AFC', 'NFC'].map(c => [c, ps.filter(p => confOf(p[2], +y) === c)]) : [['', ps]]).flatMap(([c, g]) => g.map((p, i) => ({ y: +y, c, rd: p[0], pk: p[1], ov: i + 1, n: g.length, fid: p[2], pid: p[3] }))); }); }
 const HON_KEYS = [['title','Larkybowl','Larkybowls'],['conf','Conference title','Conference titles'],['div','Division title','Division titles'],['wc','Wild card','Wild cards'],['rs','Regular season title','Regular season titles']];
 const seasonDone = y => y !== CUR || CHAMPS.some(c => c.y === y);
 /* MFL's final standings order carries its tiebreakers; use it to break ties on win percentage */
@@ -599,18 +606,27 @@ function seasonAfter(y) {
 }
 
 function teamSeasons(fid) { return fyears(fid).map(y => ({y, ...(STAND[y]?.[fid]||{w:0,l:0,t:0,pf:0,pa:0,pw:0,pl:0})})); }
+/* Regular Season | Playoffs | Total: the same record columns on the Franchises and Coaches tables.
+   Rows carry w,l,t,pf (regular season) and pw,pl,ppf (playoffs; a playoff game can't end tied). */
+const RMODES = [['reg', 'Regular Season'], ['po', 'Playoffs'], ['tot', 'Total']];
+const modeRec = (r, m) => m === 'reg' ? { w: r.w, l: r.l, t: r.t, pf: r.pf } : m === 'po' ? { w: r.pw, l: r.pl, t: 0, pf: r.ppf || 0 } : { w: r.w + r.pw, l: r.l + r.pl, t: r.t, pf: r.pf + (r.ppf || 0) };
+const recCols = m => { const R = r => modeRec(r, m), n = o => o.w + o.l + o.t;
+  return [{h:'W',v:r=>R(r).w},{h:'L',v:r=>R(r).l},{h:'T',v:r=>R(r).t},{h:'Pct',v:r=>{const o=R(r);return n(o)?(o.w+o.t/2)/n(o):-1;},f:r=>{const o=R(r);return pct(o.w,o.l,o.t);}},
+    {h:'PF',v:r=>round1(R(r).pf)},{h:'PF/G',v:r=>{const o=R(r);return n(o)?round1(o.pf/n(o)):0;},f:r=>{const o=R(r);return n(o)?(o.pf/n(o)).toFixed(1):'';}}]; };
+const modeTabs = make => `<div class="tabs" role="group" aria-label="Games">${RMODES.map(([k, l], i) => `<button type="button" data-rmode="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>${RMODES.map(([k], i) => `<div data-rmodep="${k}"${i ? ' hidden' : ''}>${make(k)}</div>`).join('')}`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-rmode]'); if (!b) return; const sec = b.closest('section');
+  sec.querySelectorAll('[data-rmode]').forEach(x => x.setAttribute('aria-pressed', x === b)); sec.querySelectorAll('[data-rmodep]').forEach(d => d.hidden = d.dataset.rmodep !== b.dataset.rmode); });
 function viewTeams() {
   const rows = Object.keys(F).map(fid => {
-    const s = teamSeasons(fid); const t = s.reduce((a,r)=>({w:a.w+r.w,l:a.l+r.l,t:a.t+r.t,pf:a.pf+r.pf,pw:a.pw+r.pw,pl:a.pl+r.pl,po:a.po+(r.po?1:0),ch:a.ch+(r.champ?1:0)}),{w:0,l:0,t:0,pf:0,pw:0,pl:0,po:0,ch:0});
+    const s = teamSeasons(fid); const t = s.reduce((a,r)=>({w:a.w+r.w,l:a.l+r.l,t:a.t+r.t,pf:a.pf+r.pf,pw:a.pw+r.pw,pl:a.pl+r.pl,ppf:a.ppf+(r.ppf||0),po:a.po+(r.po?1:0),ch:a.ch+(r.champ?1:0)}),{w:0,l:0,t:0,pf:0,pw:0,pl:0,ppf:0,po:0,ch:0});
     return {fid, from:s[0].y, to:s[s.length-1].y, n:s.length, ...t, hc:honCount(s), wi:wsInfo(s), active: s[s.length-1].y===CUR};
   });
-  return `<div><h1>Franchises</h1><p class="sub">All-time regular-season and playoff records. Franchises carry their history through name changes.</p></div>
-  <section>${table([
+  return `<div><h1>Franchises</h1><p class="sub">All-time records for the regular season, the playoffs, or both together. Franchises carry their history through name changes.</p></div>
+  <section>${modeTabs(m => table([
     {h:'Franchise',l:1,v:r=>fname(r.fid),f:r=>flink(r.fid)},{h:'Owner',l:1,v:r=>fowner(r.fid),f:r=>clink(fowner(r.fid))},
     {h:'From',v:r=>r.from},{h:'To',v:r=>r.active?'':r.to,f:r=>r.active?'<span class="note">active</span>':r.to},{h:'Yrs',v:r=>r.n},
-    {h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>pct(r.w,r.l,r.t),sv:r=>(r.w+r.t/2)/Math.max(1,r.w+r.l+r.t)},
-    {h:'PF',v:r=>round1(r.pf)},{h:'Playoffs',v:r=>r.po},{h:'PO W-L',l:1,v:r=>`${r.pw}-${r.pl}`,sv:r=>r.pw},{h:'Larkybowls',v:r=>r.hc.title},{h:'Conf',v:r=>r.hc.conf,tip:'Conference titles'},{h:'Div',v:r=>r.hc.div,tip:'Division titles'},{h:'WC',v:r=>r.hc.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.hc.rs,tip:'Regular season titles'},{h:'Winning Seasons',v:r=>r.wi.win,f:r=>`${r.wi.win} <span class="note">of ${r.wi.n}</span>`},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'}
-  ], rows, {sort:8})}</section>`;
+    ...recCols(m),{h:'Playoffs',v:r=>r.po,tip:'Playoff appearances'},{h:'Larkybowls',v:r=>r.hc.title},{h:'Conf',v:r=>r.hc.conf,tip:'Conference titles'},{h:'Div',v:r=>r.hc.div,tip:'Division titles'},{h:'WC',v:r=>r.hc.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.hc.rs,tip:'Regular season titles'},{h:'Winning Seasons',v:r=>r.wi.win,f:r=>`${r.wi.win} <span class="note">of ${r.wi.n}</span>`},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'}
+  ], rows, {sort:8}))}</section>`;
 }
 
 /*FRANCHISE-START*/
@@ -707,7 +723,7 @@ function viewTeam(fid) {
   /* h2h */
   const hh = {};
   for (const g of G) if (g.a===fid||g.b===fid) { const {pf,pa,opp}=side(g,fid); const h = hh[opp] ||= {opp,w:0,l:0,t:0,pf:0,pa:0,pw:0,pl:0}; const r=res(pf,pa); if(g.t==='R'){h[r.toLowerCase()]++;} else { if(r==='W')h.pw++; else if(r==='L')h.pl++; } h.pf+=pf; h.pa+=pa; }
-  return `<div><h1>${esc(fname(fid))}</h1>
+  return `<div><span class="tlogo" data-tlogo="${fid}">${teamLogoImg(fid)}</span><h1>${esc(fname(fid))}</h1>
    <div class="meta"><span><b>Owner:</b> ${clink(fowner(fid))||'—'}</span><span><b>Seasons:</b> ${s.length} (${s[0].y}–${s[s.length-1].y})</span><span><b>Winning seasons:</b> ${wsText(wsInfo(s))}</span><span><b>Record:</b> ${tot.w}-${tot.l}${tot.t?'-'+tot.t:''} (${pct(tot.w,tot.l,tot.t)})</span></div>
    ${(()=>{const h=honCount(s); return Object.values(h).some(Boolean)?`<div class="chips">${honChips(h)}</div>`:''})()}${titles.length?`<p class="sub">Larkybowl wins: ${titles.join(', ')}</p>`:''}
    ${names.length>1?`<p class="sub">Also known as: ${names.slice(0,-1).map(n=>`${esc(n.n)} (${n.y})`).join(', ')}</p>`:''}</div>
@@ -1162,7 +1178,18 @@ function contentionHTML() {
   ], rows, { sort: 0, dir: 1 })}</section>`;
 }
 
-/* ---- What It Takes: the records that made (and missed) the playoffs, and how often a score wins ---- */
+/* How often a score wins: regular season, bands of 10 points up to 200+ (Season Trends) */
+function scoreWinsHTML() {
+  const bucket = (from) => { const m = {}; for (const g of G) { if (g.t !== 'R' || g.y < from) continue; for (const [s, o] of [[g.pa, g.pb], [g.pb, g.pa]]) { const k = s < 40 ? 0 : Math.min(200, Math.floor(s / 10) * 10); const x = m[k] ||= { k, w: 0, n: 0 }; x.n++; if (s > o) x.w++; else if (s === o) x.w += 0.5; } } return m; };
+  const allT = bucket(0), recent = bucket(2021);
+  const ks = [...new Set([...Object.keys(allT), ...Object.keys(recent)].map(Number))].sort((a, b) => a - b);
+  const cell = x => !x || !x.n ? '' : x.n >= 10 ? `${Math.round(x.w / x.n * 100)}% <span class="note">${x.n}</span>` : `<span class="note">${Math.round(x.w / x.n * 100)}% ${x.n}</span>`;
+  const safe = m => { const k = ks.find(k => m[k] && m[k].n >= 10 && m[k].w / m[k].n >= 0.9); return k != null ? k : null; };
+  return `<section><h2>How Often a Score Wins</h2><p class="note">Regular-season win rate for each band of scores (number of games in grey; bands with fewer than 10 games are greyed out). ${safe(recent) != null ? `Since 2021, ${safe(recent)}+ has won at least 90% of the time.` : ''}</p>${table([
+    { h: 'Score', l: 1, v: r => r, f: r => r >= 200 ? '200+' : r === 0 ? 'Under 40' : `${r}–${r + 9}` }, { h: 'All Seasons', v: r => allT[r] ? allT[r].w / allT[r].n : 0, f: r => cell(allT[r]) }, { h: 'Since 2021', v: r => recent[r] ? recent[r].w / recent[r].n : 0, f: r => cell(recent[r]) }
+  ], ks, { sort: 0, dir: 1 })}</section>`;
+}
+/* ---- What It Takes: the records that made (and missed) the playoffs ---- */
 function whatItTakesHTML() {
   const rec = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`, wp = r => (r.w + r.t / 2) / Math.max(1, r.w + r.l + r.t);
   const ys = YEARS.filter(y => Object.values(STAND[y] || {}).some(r => r.po) && !(DB.schedule || []).some(s => s[0] === y));
@@ -1170,21 +1197,12 @@ function whatItTakesHTML() {
     const worstIn = inn.slice().sort((a, b) => wp(a) - wp(b) || a.pf - b.pf)[0], bestOut = out.slice().sort((a, b) => wp(b) - wp(a) || b.pf - a.pf)[0];
     return { y, worstIn, bestOut, places: inn.length, teams: all.length }; });
   const lowIn = rows.slice().sort((a, b) => wp(a.worstIn) - wp(b.worstIn))[0], highOut = rows.filter(r => r.bestOut).sort((a, b) => wp(b.bestOut) - wp(a.bestOut))[0];
-  /* how often a score wins: regular season, buckets of 10 points */
-  const bucket = (from) => { const m = {}; for (const g of G) { if (g.t !== 'R' || g.y < from) continue; for (const [s, o] of [[g.pa, g.pb], [g.pb, g.pa]]) { const k = s < 40 ? 0 : Math.min(160, Math.floor(s / 10) * 10); const x = m[k] ||= { k, w: 0, n: 0 }; x.n++; if (s > o) x.w++; else if (s === o) x.w += 0.5; } } return m; };
-  const allT = bucket(0), recent = bucket(2021);
-  const ks = [...new Set([...Object.keys(allT), ...Object.keys(recent)].map(Number))].sort((a, b) => a - b);
-  const cell = x => x && x.n >= 10 ? `${Math.round(x.w / x.n * 100)}% <span class="note">${x.n}</span>` : '';
-  const safe = m => { const k = ks.find(k => m[k] && m[k].n >= 10 && m[k].w / m[k].n >= 0.9); return k != null ? k : null; };
   return `<section><h2>What It Takes</h2><p class="note">The worst record that still made the playoffs and the best record that missed them, every season. ${lowIn ? `The lowest ever to get in: ${esc(fname(lowIn.worstIn.fid, lowIn.y))} at ${rec(lowIn.worstIn)} in ${lowIn.y}.` : ''} ${highOut ? (() => { const v = wp(highOut.bestOut); const tied = rows.filter(r => r.bestOut && Math.abs(wp(r.bestOut) - v) < 1e-9); return tied.length > 1 ? `The best record to miss out is ${rec(highOut.bestOut)}, ${tied.length} times: ${tied.map(r => `${esc(fname(r.bestOut.fid, r.y))} (${r.y})`).join(', ')}.` : `The best ever to miss out: ${esc(fname(highOut.bestOut.fid, highOut.y))} at ${rec(highOut.bestOut)} in ${highOut.y}.`; })() : ''}</p>${table([
     { h: 'Year', v: r => r.y, f: r => `<a href="#season-${r.y}">${r.y}</a>` },
     { h: 'Worst Record In', l: 1, v: r => wp(r.worstIn), f: r => `${rec(r.worstIn)} ${flink(r.worstIn.fid, r.y)}` },
     { h: 'Best Record Out', l: 1, v: r => r.bestOut ? wp(r.bestOut) : -1, f: r => r.bestOut ? `${rec(r.bestOut)} ${flink(r.bestOut.fid, r.y)}` : '' },
     { h: 'Places', v: r => r.places, f: r => `${r.places} of ${r.teams}` }
-  ], rows, { sort: 0 })}</section>
-  <section><h2>How Often a Score Wins</h2><p class="note">Regular-season win rate for each band of scores (number of games in grey). ${safe(recent) != null ? `Since 2021, ${safe(recent)}+ has won at least 90% of the time.` : ''}</p>${table([
-    { h: 'Score', l: 1, v: r => r, f: r => r >= 160 ? '160+' : r === 0 ? 'Under 40' : `${r}–${r + 9}` }, { h: 'All Seasons', v: r => allT[r] ? allT[r].w / allT[r].n : 0, f: r => cell(allT[r]) }, { h: 'Since 2021', v: r => recent[r] ? recent[r].w / recent[r].n : 0, f: r => cell(recent[r]) }
-  ], ks, { sort: 0, dir: 1 })}</section>`;
+  ], rows, { sort: 0 })}</section>`;
 }
 /*CONTENTION-END*/
 const RB = (() => {
@@ -1381,12 +1399,13 @@ const RB = (() => {
   for (const p of POS) add(RO, `${p === 'PK' ? 'K' : p === 'Def' ? 'DEF' : p} Top Player Matchup`, topPlayerGame.filter(r => P[r.pid]?.pos === p), r => r.pts, { fmt: dec1, ctx: r => `${r.y} wk ${r.w} · ${plink(r.pid)}` });
   // Draft & auction
   const DR = 'Draft & Auction';
-  const picks = []; for (const [y, ps] of Object.entries(DB.drafts)) ps.forEach((p, i) => picks.push({ y: +y, rd: p[0], pk: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: PSEAS[p[3]]?.[y]?.pts || 0 }));
-  const pctx = r => `${r.y} rd ${r.rd} pick ${r.pk} · ${PSEAS[r.pid] ? plink(r.pid) : esc(pname(r.pid))}`;
-  add(DR, 'Best Draft Pick', picks, r => r.pts, { fmt: dec1, ctx: pctx, note: "Player's LNFFL points that season" });
-  add(DR, 'Worst Early Draft Pick', picks.filter(r => r.rd <= 2), r => -r.pts, { fmt: x => dec1(-x), ctx: pctx, note: 'Rounds 1–2' });
+  /* rookie drafts only: the 2009 redraft (every player up for grabs) isn't comparable */
+  const picks = rookiePicks().map(p => ({ ...p, pts: PSEAS[p.pid]?.[p.y]?.pts || 0 }));
+  const pctx = r => `${r.y}${r.c ? ' ' + r.c : ''} rd ${r.rd} pick ${r.pk} · ${PSEAS[r.pid] ? plink(r.pid) : esc(pname(r.pid))}`;
+  add(DR, 'Best Draft Pick', picks, r => r.pts, { fmt: dec1, ctx: pctx, note: "Rookie drafts. Player's LNFFL points that season" });
+  add(DR, 'Worst Early Draft Pick', picks.filter(r => r.rd <= 2), r => -r.pts, { fmt: x => dec1(-x), ctx: pctx, note: 'Rookie drafts, rounds 1–2' });
   const dclass = {}; for (const p of picks) { const o = dclass[p.fid + '|' + p.y] ||= { fid: p.fid, y: p.y, pts: 0, n: 0 }; o.pts += p.pts; o.n++; }
-  add(DR, 'Top Draft Class', Object.values(dclass), r => r.pts, { fmt: dec1, ctx: r => `${r.y} · ${r.n} picks`, alt: 'Worst' });
+  add(DR, 'Top Draft Class', Object.values(dclass), r => r.pts, { fmt: dec1, ctx: r => `${r.y} · ${r.n} picks`, alt: 'Worst', note: 'Rookie drafts' });
   for (const p of POS) add(DR, `${p === 'PK' ? 'K' : p === 'Def' ? 'DEF' : p} Best Draft Pick`, picks.filter(r => P[r.pid]?.pos === p), r => r.pts, { fmt: dec1, ctx: pctx });
   const lots = []; for (const [y, ls] of Object.entries(AUC)) for (const [fid, pid, bid] of ls) lots.push({ y: +y, fid, pid, bid, pts: PSEAS[pid]?.[y]?.pts || 0 });
   const lctx = r => `${r.y} · ${PSEAS[r.pid] ? plink(r.pid) : esc(pname(r.pid))} for ${money(r.bid)}`;
@@ -1640,8 +1659,8 @@ const CO = (() => {
   const cs = {}; for (const r of RB.coachSeas) cs[r.fid + '|' + r.y] = r;
   const du = {}; for (const r of CL.recS) du[r.fid + '|' + r.y] = r;
   const list = Object.values(C).map(c => {
-    const t = { w: 0, l: 0, t: 0, g: 0, pf: 0, pa: 0, apw: 0, apl: 0, luck: 0, po: 0, pw: 0, pl: 0, champ: 0, cf: 0, dv: 0, wc: 0, rs: 0, pt: 0, done: 0, csN: 0, csSum: 0, perfect: 0, miss: 0, dw: 0, dl: 0, winS: 0 };
-    for (const s of c.seasons) { for (const k of ['w', 'l', 't', 'g', 'pf', 'pa', 'apw', 'apl', 'luck', 'pw', 'pl']) t[k] += s[k];
+    const t = { w: 0, l: 0, t: 0, g: 0, pf: 0, ppf: 0, pa: 0, apw: 0, apl: 0, luck: 0, po: 0, pw: 0, pl: 0, champ: 0, cf: 0, dv: 0, wc: 0, rs: 0, pt: 0, done: 0, csN: 0, csSum: 0, perfect: 0, miss: 0, dw: 0, dl: 0, winS: 0 };
+    for (const s of c.seasons) { for (const k of ['w', 'l', 't', 'g', 'pf', 'pa', 'apw', 'apl', 'luck', 'pw', 'pl', 'ppf']) t[k] += s[k] || 0;
       if (s.done) { t.done++; t.po += s.po ? 1 : 0; t.champ += s.champ ? 1 : 0; t.cf += s.hon.conf ? 1 : 0; t.dv += s.hon.div ? 1 : 0; t.wc += s.hon.wc ? 1 : 0; t.rs += s.hon.rs ? 1 : 0; t.pt += s.ptsTitle || 0; if (s.w > s.l) t.winS++; }
       const k = s.fid + '|' + s.y; const x = cs[k]; if (x) { t.csN += x.n; t.csSum += x.cs * x.n; t.perfect += x.perfect; t.miss += x.miss; } const d = du[k]; if (d) { t.dw += d.w; t.dl += d.l; } }
     c.seasons.sort((a, b) => a.y - b.y);
@@ -1658,15 +1677,14 @@ const CO = (() => {
 
 function viewCoaches() {
   return `<div><h1>Coaches</h1><p class="sub">Every manager who has run an LNFFL franchise, with their record across all the franchises they've coached. Coach score and duels start in 2014 and 2017.</p></div>
-  <section>${table([
+  <section>${modeTabs(m => table([
     {h:'Coach',l:1,v:r=>r.name,f:r=>clink(r.name)+(r.active?'':' <span class="note">retired</span>')},
     {h:'Franchises',l:1,v:r=>[...r.fids].map(f=>fname(f)).join(', '),f:r=>[...r.fids].map(f=>flink(f)).join(', ')},
     {h:'Yrs',v:r=>r.seasons.length},{h:'From',v:r=>String(r.first)},
-    {h:'W',v:r=>r.w},{h:'L',v:r=>r.l},{h:'T',v:r=>r.t},{h:'Pct',v:r=>r.pct,f:r=>pct(r.w,r.l,r.t)},
-    {h:'PF',v:r=>round1(r.pf)},{h:'Playoffs',v:r=>r.po},{h:'Larkybowls',v:r=>r.champ},{h:'Conf',v:r=>r.cf,tip:'Conference titles'},{h:'Div',v:r=>r.dv,tip:'Division titles'},{h:'WC',v:r=>r.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.rs,tip:'Regular season titles'},{h:'Winning Seasons',v:r=>r.wi.win,f:r=>`${r.wi.win} <span class="note">of ${r.wi.n}</span>`},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'},
+    ...recCols(m),{h:'Playoffs',v:r=>r.po,tip:'Playoff appearances'},{h:'Larkybowls',v:r=>r.champ},{h:'Conf',v:r=>r.cf,tip:'Conference titles'},{h:'Div',v:r=>r.dv,tip:'Division titles'},{h:'WC',v:r=>r.wc,tip:'Wild card spots'},{h:'Reg',v:r=>r.rs,tip:'Regular season titles'},{h:'Winning Seasons',v:r=>r.wi.win,f:r=>`${r.wi.win} <span class="note">of ${r.wi.n}</span>`},{h:'Best Run',v:r=>r.wi.ws.best.n,tip:'Most winning seasons in a row'},
     {h:'Coach Score',v:r=>r.cs??-1,f:r=>r.cs!=null?r.cs.toFixed(1)+'%':'',tip:'Points as % of the best possible lineup, 2014 on'},
     {h:'Duels',l:1,v:r=>r.dw+r.dl?r.dw/(r.dw+r.dl):-1,f:r=>r.dw+r.dl?`${r.dw}-${r.dl}`:'',tip:'Start/sit duels against the other conference owner, 2017 on'}
-  ], CO.list, {sort:7})}</section>`;
+  ], CO.list, {sort:7}))}</section>`;
 }
 
 function viewCoach(slug) {
@@ -1744,12 +1762,13 @@ const ODDS = (() => {
       const gl = G.filter(g => g.y === y && g.t === 'R' && (g.a === fid || g.b === fid)).sort((a, b) => a.w - b.w);
       let w = 0; const steps = []; gl.forEach((g, i) => { const s = side(g, fid); w += s.pf > s.pa ? 1 : s.pf === s.pa ? 0.5 : 0; steps.push({ n: i + 1, w }); });
       paths.push({ fid, y, steps, po: !!st.po, div: !!(st.hon && st.hon.div), title: !!st.champ, hasDiv: Object.keys(STAND[y]).some(f => F[f]?.[y]?.div) && y >= 2011 }); } }
-  // current season records
-  const now = Object.keys(STAND[CUR] || {}).map(fid => { const gl = G.filter(g => g.y === CUR && g.t === 'R' && (g.a === fid || g.b === fid)); let w = 0, l = 0, t = 0; for (const g of gl) { const s = side(g, fid); if (s.pf > s.pa) w++; else if (s.pf < s.pa) l++; else t++; } return { fid, n: gl.length, w: w + t / 2, rec: `${w}-${l}${t ? '-' + t : ''}` }; });
-  return { paths, now };
+  // current season records, after any week of the regular season played so far
+  const weeks = [...new Set(G.filter(g => g.y === CUR && g.t === 'R').map(g => g.w))].sort((a, b) => a - b);
+  const nowAt = wk => Object.keys(STAND[CUR] || {}).map(fid => { const gl = G.filter(g => g.y === CUR && g.t === 'R' && g.w <= wk && (g.a === fid || g.b === fid)); let w = 0, l = 0, t = 0; for (const g of gl) { const s = side(g, fid); if (s.pf > s.pa) w++; else if (s.pf < s.pa) l++; else t++; } return { fid, n: gl.length, w: w + t / 2, rec: `${w}-${l}${t ? '-' + t : ''}` }; });
+  return { paths, weeks, nowAt };
 })();
 const ODDS_ERAS = { cur: ['Current format (2020 on)', y => y >= 2020], conf: ['Conference era (2014 on)', y => y >= 2014], all: ['All seasons', y => true] };
-let ODDS_ERA = 'cur', ODDS_OUT = 'po';
+let ODDS_ERA = 'cur', ODDS_OUT = 'po', ODDS_WK = null;
 const ODDS_OUTS = { po: 'Make playoffs', div: 'Win division', title: 'Win Larkybowl' };
 function oddsTable(era, out) {
   const ok = ODDS_ERAS[era][1]; const ps = ODDS.paths.filter(p => ok(p.y) && (out !== 'div' || p.hasDiv));
@@ -1768,7 +1787,7 @@ function viewOdds() {
   return `<div><h1>Playoff Odds</h1><p class="sub">How often teams with a given record went on to make the playoffs, win their division or win the Larkybowl. Built from every finished LNFFL season: each team's record after every regular-season game, matched to how its season ended.</p></div>
   <section><div class="tabs" role="group" aria-label="Seasons">${Object.entries(ODDS_ERAS).map(([k, [l]]) => `<button type="button" data-oera="${k}" aria-pressed="${k === ODDS_ERA}">${l}</button>`).join('')}</div>
   <div class="tabs" role="group" aria-label="Outcome">${Object.entries(ODDS_OUTS).map(([k, l]) => `<button type="button" data-oout="${k}" aria-pressed="${k === ODDS_OUT}">${l}</button>`).join('')}</div></section>
-  <section><h2 id="oddsNowH"></h2><div id="oddsNow"></div></section>
+  <section><h2 id="oddsNowH"></h2><div id="oddsWk"></div><div id="oddsNow"></div></section>
   <section><h2>By Record</h2><p class="note">Rows are games played, columns are wins. Each cell shows the share of teams with that record who went on to do it, with the number of teams in brackets. Records that include a tie (rare) are left out of the grid.</p><div id="oddsGrid"></div></section>
   <section><h2>By Final Regular-Season Record</h2><div id="oddsFinal"></div></section>
   <p class="note">The current format (32 teams, 8 divisions, 14 playoff spots) started in 2020, so it's the fairest guide for this season. Earlier seasons had fewer teams and playoff spots, so their odds run lower. Small samples (fewer than 5 teams) are greyed out.</p>`;
@@ -1793,13 +1812,18 @@ function oddsAfter() {
       {h:'Won Larkybowl',v:r=>r.title/r.n,f:r=>`${Math.round(r.title/r.n*100)}% <span class="note">(${r.title})</span>`}
     ], Object.values(fin), {sort:0});
     // current season
-    const live = !seasonDone(CUR);
-    document.getElementById('oddsNowH').textContent = live ? `${CUR}: Where Everyone Stands` : `${CUR} Final Records`;
-    const rows = ODDS.now.filter(r => r.n).map(r => { const o = {}; for (const k of Object.keys(ODDS_OUTS)) o[k] = oddsOf(era, k, r.n, r.w); return { ...r, o }; });
+    const wks = ODDS.weeks, last = wks[wks.length - 1], wk = wks.includes(ODDS_WK) ? ODDS_WK : last, prev = wks[wks.indexOf(wk) - 1];
+    const regDone = !(DB.schedule || []).some(s => s[0] === CUR) && STAND[CUR] && Object.values(STAND[CUR]).some(r => r.seed);
+    document.getElementById('oddsNowH').textContent = wk == null ? `${CUR}: Where Everyone Stands` : wk === last && regDone ? `${CUR}: Final Regular-Season Records` : `${CUR}: Where Everyone Stood After Week ${wk}`;
+    document.getElementById('oddsWk').innerHTML = wks.length > 1 ? `<div class="tabs" role="group" aria-label="After week"><span class="note" style="align-self:center">After week</span>${wks.map(w => `<button type="button" data-owk="${w}" aria-pressed="${w === wk}">${w}</button>`).join('')}</div>` : '';
+    document.querySelectorAll('[data-owk]').forEach(b => b.onclick = () => { ODDS_WK = +b.dataset.owk; draw(); });
+    const before = prev == null ? {} : Object.fromEntries(ODDS.nowAt(prev).filter(r => r.n).map(r => [r.fid, oddsOf(era, out, r.n, r.w)]));
+    const rows = wk == null ? [] : ODDS.nowAt(wk).filter(r => r.n).map(r => { const o = {}; for (const k of Object.keys(ODDS_OUTS)) o[k] = oddsOf(era, k, r.n, r.w); const b = before[r.fid]; return { ...r, o, ch: b && o[out] ? o[out].p - b.p : null }; });
     const oc = k => ({h:ODDS_OUTS[k],v:r=>r.o[k]?r.o[k].p:-1,f:r=>r.o[k]?`<span style="${r.o[k].n>=5?heat(r.o[k].p):''};padding:1px 6px;border-radius:3px">${Math.round(r.o[k].p*100)}%</span> <span class="note">(${r.o[k].n})</span>`:'<span class="note">no history</span>'});
     document.getElementById('oddsNow').innerHTML = rows.length ? table([
       {h:'Franchise',l:1,v:r=>fname(r.fid,CUR),f:r=>flink(r.fid,CUR)},{h:'Coach',l:1,v:r=>fowner(r.fid,CUR),f:r=>clink(fowner(r.fid,CUR))},{h:'Division',l:1,v:r=>F[r.fid]?.[CUR]?.div||''},
-      {h:'Record',l:1,v:r=>r.w/r.n,f:r=>`${r.rec} <span class="note">after ${r.n}</span>`}, oc('po'), oc('div'), oc('title')
+      {h:'Record',l:1,v:r=>r.w/r.n,f:r=>`${r.rec} <span class="note">after ${r.n}</span>`}, oc('po'), oc('div'), oc('title'),
+      ...(prev == null ? [] : [{h:'Change',v:r=>r.ch??-9,f:r=>r.ch==null?'':`<span class="${r.ch > 0.005 ? 'rW' : r.ch < -0.005 ? 'rL' : 'note'}">${r.ch > 0.005 ? '▲ ' : r.ch < -0.005 ? '▼ ' : ''}${Math.abs(Math.round(r.ch * 100))}</span>`,tip:`Points of ${ODDS_OUTS[out].toLowerCase()} odds gained or lost since week ${prev}`}])
     ], rows, {sort:4}) + `<p class="note">Historical odds for each team's current record after the same number of games, using ${ODDS_ERAS[era][0].toLowerCase()}. These are past results for the record alone, not a forecast that knows who's left to play.</p>` : '<p class="note">No games played yet.</p>';
   };
   document.querySelectorAll('[data-oera]').forEach(b => b.onclick = () => { ODDS_ERA = b.dataset.oera; document.querySelectorAll('[data-oera]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1890,7 +1914,7 @@ const IN = (() => {
 
   /* ---------- 6. drafts & auctions ---------- */
   const careerPts = pid => (perPlayer[pid] || []).reduce((s, v) => s + v, 0);
-  const picks = []; for (const [y, ps] of Object.entries(DB.drafts)) if (+y >= 2015) ps.forEach((p, i) => picks.push({ y: +y, rd: p[0], pk: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: PSEAS[p[3]]?.[y]?.pts || 0, car: careerPts(p[3]) }));
+  const picks = rookiePicks().map(p => ({ ...p, pts: PSEAS[p.pid]?.[p.y]?.pts || 0, car: careerPts(p.pid) }));
   const slot = {}; for (const p of picks) { const o = slot[p.ov] ||= { ov: p.ov, n: 0, pts: 0, car: 0 }; o.n++; o.pts += p.pts; o.car += p.car; }
   for (const p of picks) { const s = slot[p.ov]; p.vs = p.car - (s.car - p.car) / Math.max(1, s.n - 1); }
   const lots = []; for (const [y, ls] of Object.entries(AUC)) for (const [fid, pid, bid] of ls) lots.push({ y: +y, fid, pid, bid, pos: P[pid]?.pos || '?', pts: PSEAS[pid]?.[y]?.pts || 0 });
@@ -1928,7 +1952,7 @@ const IN = (() => {
     sc.sort((a, b) => a - b); const m = sc.length; return m ? { y, games: n, avg: sc.reduce((s, v) => s + v, 0) / m, med: m % 2 ? sc[(m - 1) / 2] : (sc[m / 2 - 1] + sc[m / 2]) / 2, hi: sc[m - 1], lo: sc[0], mar: mar / n, blow: blow / n } : null; }).filter(Boolean);
   const starts = []; for (const y of YEARS) { if (!done(y)) continue; for (const f of Object.keys(regBy[y] || {})) { const gl = regBy[y][f].slice().sort((a, b) => a.w - b.w); let w = 0, l = 0, worst = null, best = null;
     gl.forEach((gm, i) => { if (gm.pf > gm.pa) w++; else if (gm.pf < gm.pa) l++; const n = i + 1; if (n >= 3) { const p = w / n; if (!worst || p < worst.p) worst = { p, w, l, n }; if (!best || p > best.p) best = { p, w, l, n }; } });
-    const st = STAND[y][f]; starts.push({ y, fid: f, worst, best, po: !!st.po, champ: !!st.champ, fw: st.w, fl: st.l, ft: st.t, s3: (() => { let a = 0, b = 0; gl.slice(0, 3).forEach(g => { if (g.pf > g.pa) a++; else if (g.pf < g.pa) b++; }); return a + '-' + b; })() }); } }
+    const st = STAND[y][f]; starts.push({ y, fid: f, worst, best, po: !!st.po, champ: !!st.champ, fw: st.w, fl: st.l, ft: st.t, s3: (() => { let a = 0, b = 0, t = 0; gl.slice(0, 3).forEach(g => { if (g.pf > g.pa) a++; else if (g.pf < g.pa) b++; else t++; }); return a + '-' + b + (t ? '-' + t : ''); })() }); } }
 
   /* ---------- 10. power rankings ---------- */
   function power(y) { const weeks = Object.keys(WKS[y] || {}).map(Number).sort((a, b) => a - b); const teams = Object.keys(regBy[y] || {}); const apw = {}, apl = {}, pf = {}; const out = {};
@@ -2024,13 +2048,14 @@ function viewInsights(tab) {
     const topBid = (y, p) => { const l = IN.lots.filter(x => x.y === y && x.pos === p).map(x => x.bid).sort((a, b) => b - a).slice(0, 5); return l.length ? l.reduce((s, v) => s + v, 0) / l.length : null; };
     const gy = Object.keys(IN.grades).map(Number).sort(); const y = INS_YEAR && gy.includes(INS_YEAR) ? INS_YEAR : gy[gy.length - 2] || gy[gy.length - 1];
     const gpa = {}; const gp = g => ({ 'A+': 4.3, A: 4, B: 3, C: 2, D: 1, F: 0 }[g]); for (const [yy, m] of Object.entries(IN.grades)) for (const o of Object.values(m)) { const c = fowner(o.fid, +yy); if (!c) continue; const r = gpa[c] ||= { c, dn: 0, ds: 0, an: 0, as: 0 }; if (o.dg) { r.dn++; r.ds += gp(o.dg); } if (o.ag) { r.an++; r.as += gp(o.ag); } }
-    body = `<section><h2>Draft Slot Value</h2><p class="note">Rookie drafts from 2015. Average LNFFL points in the draft season and over the player's whole LNFFL career, by overall pick.</p>${table([{h:'Pick',v:r=>r.ov},{h:'Players',v:r=>r.n},{h:'Avg First-Season Pts',v:r=>r.pts/r.n,f:r=>(r.pts/r.n).toFixed(1)},{h:'Avg Career Pts',v:r=>r.car/r.n,f:r=>(r.car/r.n).toFixed(1)}], slots, {sort:0, dir:1})}</section>
-      <div class="grid2"><section><h2>Steals</h2><p class="note">Career points above the average for the same pick.</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Pick',l:1,v:r=>r.ov,f:r=>`#${r.ov} (rd ${r.rd})`},{h:'Player',l:1,v:r=>pname(r.pid),f:r=>PSEAS[r.pid]?plink(r.pid):esc(pname(r.pid))},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'vs Slot',v:r=>r.vs,f:r=>`+${fmt(round1(r.vs))}`}], IN.picks.filter(p=>p.vs>0), {sort:4, limit:15})}</section>
-      <section><h2>Busts</h2><p class="note">Career points below the average for the same pick (first two rounds).</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Pick',l:1,v:r=>r.ov,f:r=>`#${r.ov} (rd ${r.rd})`},{h:'Player',l:1,v:r=>pname(r.pid),f:r=>PSEAS[r.pid]?plink(r.pid):esc(pname(r.pid))},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'vs Slot',v:r=>-r.vs,f:r=>fmt(round1(r.vs))}], IN.picks.filter(p=>p.vs<0&&p.rd<=2&&p.y<CUR-1), {sort:4, limit:15})}</section></div>
+    body = `<section><h2>Rookie Draft Slot Value</h2><p class="note">Rookie drafts from 2015. Average LNFFL points in the draft season and over the player's whole LNFFL career, by pick number. Where the AFC and NFC drafted separately, each conference's draft counts from pick 1.</p>${table([{h:'Pick',v:r=>r.ov},{h:'Players',v:r=>r.n},{h:'Avg First-Season Pts',v:r=>r.pts/r.n,f:r=>(r.pts/r.n).toFixed(1)},{h:'Avg Career Pts',v:r=>r.car/r.n,f:r=>(r.car/r.n).toFixed(1)}], slots, {sort:0, dir:1})}</section>
+      <div class="grid2"><section><h2>Rookie Steals</h2><p class="note">Career points above the average for the same pick.</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Pick',l:1,v:r=>r.ov,f:r=>`#${r.ov} (rd ${r.rd})${r.c?` <span class="note">${r.c}</span>`:''}`},{h:'Player',l:1,v:r=>pname(r.pid),f:r=>PSEAS[r.pid]?plink(r.pid):esc(pname(r.pid))},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'vs Slot',v:r=>r.vs,f:r=>`+${fmt(round1(r.vs))}`}], IN.picks.filter(p=>p.vs>0), {sort:4, limit:15})}</section>
+      <section><h2>Rookie Busts</h2><p class="note">Career points below the average for the same pick (first two rounds).</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Pick',l:1,v:r=>r.ov,f:r=>`#${r.ov} (rd ${r.rd})${r.c?` <span class="note">${r.c}</span>`:''}`},{h:'Player',l:1,v:r=>pname(r.pid),f:r=>PSEAS[r.pid]?plink(r.pid):esc(pname(r.pid))},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'vs Slot',v:r=>-r.vs,f:r=>fmt(round1(r.vs))}], IN.picks.filter(p=>p.vs<0&&p.rd<=2&&p.y<CUR-1), {sort:4, limit:15})}</section></div>
       <section><h2>Auction Prices by Position</h2><p class="note">Average winning bid per position each year, with the average of the five biggest bids in brackets.</p><div class="tw"><table><thead><tr><th class="ns">Year</th>${aucPos.map(p=>`<th class="ns">${posL(p)}</th>`).join('')}<th class="ns">Total Spent</th></tr></thead><tbody>${aucYears.map(yy=>`<tr><td>${yy}</td>${aucPos.map(p=>{const a=avgBid(yy,p),t=topBid(yy,p);return `<td>${a!=null?money(a):''}${t!=null?` <span class="note">(${money(t)})</span>`:''}</td>`;}).join('')}<td>${money(IN.lots.filter(x=>x.y===yy).reduce((s,x)=>s+x.bid,0))}</td></tr>`).join('')}</tbody></table></div>
       ${lineChart(aucPos.slice(0,4).map((p,i)=>({name:posL(p),color:['var(--turf)','var(--red)','var(--gold)','var(--win)'][i],pts:aucYears.map(yy=>[yy,avgBid(yy,p)||0])})), {label:'Average auction bid by position'})}</section>
       <section><h2>Draft & Auction Grades</h2><p class="note">Graded against the rest of the league that season. Draft: points the draft class scored. Auction: points per dollar (3+ buys). A+ is the top 10%, F the bottom 15%.</p>${insYearBar(gy, y)}${table([{h:'Franchise',l:1,v:r=>fname(r.fid,y),f:r=>flink(r.fid,y)+ownerTag(r.fid,y)},{h:'Draft Pts',v:r=>r.dp??-1,f:r=>r.dn?fmt(round1(r.dp)):''},{h:'Draft',l:1,v:r=>r.dpQ??-1,f:r=>r.dg?`<b>${r.dg}</b>`:''},{h:'Auction Pts',v:r=>r.ap??-1,f:r=>r.an?fmt(round1(r.ap)):''},{h:'Spent',v:r=>r.as??-1,f:r=>r.an?money(r.as):''},{h:'Pts per $',v:r=>r.av??-1,f:r=>r.av!=null?r.av.toFixed(2):''},{h:'Auction',l:1,v:r=>r.avQ??-1,f:r=>r.ag?`<b>${r.ag}</b>`:''}], Object.values(IN.grades[y]||{}), {sort:2})}
       <h3 class="divh" style="margin-top:14px">Career grade point average</h3>${table([{h:'Coach',l:1,v:r=>r.c,f:r=>clink(r.c)},{h:'Draft GPA',v:r=>r.dn?r.ds/r.dn:-1,f:r=>r.dn?(r.ds/r.dn).toFixed(2):''},{h:'Drafts',v:r=>r.dn},{h:'Auction GPA',v:r=>r.an?r.as/r.an:-1,f:r=>r.an?(r.as/r.an).toFixed(2):''},{h:'Auctions',v:r=>r.an}], Object.values(gpa), {sort:3})}</section>`;
+    body += redraftHTML();
   }
   if (tab === 'rivalries') {
     const pl = IN.pairList; const nm = p => `${flink(p.a)} v ${flink(p.b)}`;
@@ -2056,9 +2081,10 @@ function viewInsights(tab) {
     const tr = IN.trend; const st = IN.starts;
     body = `<section><h2>Scoring by Season</h2>${lineChart([{name:'Average score',color:'var(--turf)',pts:tr.map(t=>[t.y,t.avg])},{name:'Median score',color:'var(--red)',pts:tr.map(t=>[t.y,t.med])}], {label:'Average and median score by season'})}
       ${table([{h:'Year',v:r=>String(r.y),f:r=>`<a href="#season-${r.y}">${r.y}</a>`},{h:'Games',v:r=>r.games},{h:'Average',v:r=>r.avg,f:r=>r.avg.toFixed(1)},{h:'Median',v:r=>r.med},{h:'Highest',v:r=>r.hi},{h:'Lowest',v:r=>r.lo},{h:'Avg Margin',v:r=>r.mar,f:r=>r.mar.toFixed(1)},{h:'Blowouts',v:r=>r.blow,f:r=>(r.blow*100).toFixed(0)+'%',tip:'Games won by 50+'}], tr, {sort:0})}</section>
+      ${scoreWinsHTML()}
       <div class="grid2"><section><h2>Comebacks</h2><p class="note">Made the playoffs from the worst record they held after 3+ games.</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'Low Point',l:1,v:r=>-r.worst.p,f:r=>`${r.worst.w}-${r.worst.l} after ${r.worst.n}`},{h:'Finished',l:1,v:r=>r.fw,f:r=>`${r.fw}-${r.fl}${r.ft?'-'+r.ft:''}${r.champ?' · <b>won Larkybowl</b>':''}`}], st.filter(s=>s.po&&s.worst), {sort:2, limit:15})}</section>
       <section><h2>Collapses</h2><p class="note">Missed the playoffs from the best record they held after 3+ games.</p>${table([{h:'Year',v:r=>String(r.y)},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'High Point',l:1,v:r=>r.best.p*100+r.best.n,f:r=>`${r.best.w}-${r.best.l} after ${r.best.n}`},{h:'Finished',l:1,v:r=>r.fw,f:r=>`${r.fw}-${r.fl}${r.ft?'-'+r.ft:''}`}], st.filter(s=>!s.po&&s.best&&!s.y<2009), {sort:2, limit:15})}</section></div>
-      <section><h2>Start of the Season</h2><p class="note">How each 3-game start has finished, all finished seasons.</p>${table([{h:'Start',l:1,v:r=>r.k},{h:'Teams',v:r=>r.n},{h:'Made Playoffs',v:r=>r.po/r.n,f:r=>`${(r.po/r.n*100).toFixed(0)}% <span class="note">(${r.po})</span>`},{h:'Won Larkybowl',v:r=>r.ch/r.n,f:r=>`${(r.ch/r.n*100).toFixed(0)}% <span class="note">(${r.ch})</span>`}], Object.values(st.reduce((m,s)=>{const o=m[s.s3]||={k:s.s3,n:0,po:0,ch:0};o.n++;if(s.po)o.po++;if(s.champ)o.ch++;return m;},{})), {sort:2})}</section>`;
+      <section><h2>Start of the Season</h2><p class="note">How every team's first three games have turned out, all finished seasons. A start with a tie reads W-L-T.</p>${table([{h:'Start',l:1,v:r=>r.k,sv:r=>{const [w,l,t=0]=r.k.split('-').map(Number);return w+t/2-l/100;}},{h:'Teams',v:r=>r.n},{h:'Made Playoffs',v:r=>r.po/r.n,f:r=>`${(r.po/r.n*100).toFixed(0)}% <span class="note">(${r.po})</span>`},{h:'Won Larkybowl',v:r=>r.ch/r.n,f:r=>`${(r.ch/r.n*100).toFixed(0)}% <span class="note">(${r.ch})</span>`}], Object.values(st.reduce((m,s)=>{const o=m[s.s3]||={k:s.s3,n:0,po:0,ch:0};o.n++;if(s.po)o.po++;if(s.champ)o.ch++;return m;},{})), {sort:0})}</section>`;
   }
   if (tab === 'transactions') {
     const tr = IN.trades; const adds = IN.addsU;
@@ -2121,6 +2147,7 @@ const FB = (() => {
       if (g.w === firstWk[g.y]) add(opener[f] ||= { fid: f, ...rec() }, r); if (g.w === lastWk[g.y] && fin(g.y)) add(closer[f] ||= { fid: f, ...rec() }, r);
       const th = (thirds[f] ||= {})[third(g.w)] ||= rec(); add(th, r);
       if (r === 'w') { const k = g.y + '|' + f + '|' + s.opp; sweeps[k] = (sweeps[k] || 0) + 1; } } }
+  for (const g of G) if (g.t === 'P' && g.pa !== g.pb) { const [f, o] = g.pa > g.pb ? [g.a, g.b] : [g.b, g.a]; const k = g.y + '|' + f + '|' + o; sweeps[k] = (sweeps[k] || 0) + 1; }
   const threeWins = Object.entries(sweeps).filter(([, n]) => n >= 3).map(([k, n]) => { const [y, f, o] = k.split('|'); return { y: +y, fid: f, opp: o, n, games: G.filter(g => g.y === +y && ((g.a === f && g.b === o) || (g.a === o && g.b === f))).length }; });
   /* weekly scoring */
   const weeks = {}; for (const g of reg) { const o = weeks[g.y + '|' + g.w] ||= { y: g.y, w: g.w, sc: [] }; o.sc.push(g.pa, g.pb); }
@@ -2170,7 +2197,7 @@ function viewFactBook(tab) {
       {h:'Year',v:r=>r.y,f:r=>`<a href="#season-${r.y}">${r.y}</a>`},{h:'Most Points',l:1,v:r=>r.best.pf,f:r=>`${flink(r.best.fid,r.y)} <span class="note">${fmt(round1(r.best.pf))}</span>`},
       {h:'Best Per Game',l:1,v:r=>r.ppg.pf/r.ppg.games,f:r=>`${flink(r.ppg.fid,r.y)} <span class="note">${(r.ppg.pf/r.ppg.games).toFixed(1)}</span>`},{h:'Fewest Against',l:1,v:r=>-r.def.pa,f:r=>`${flink(r.def.fid,r.y)} <span class="note">${fmt(round1(r.def.pa))}</span>`}
     ], FB.leaders, {sort:0})}</section>
-    <section><h2>Three Wins Over One Opponent in a Season</h2><p class="note">Possible with double-header weeks and repeat division games.</p>${table([{h:'Year',v:r=>r.y},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'Beat',l:1,v:r=>fname(r.opp,r.y),f:r=>flink(r.opp,r.y)},{h:'Wins',l:1,v:r=>r.n,f:r=>`${r.n} of ${r.games}`}], FB.threeWins, {sort:0})}</section>`;
+    <section><h2>Three Wins Over One Opponent in a Season</h2><p class="note">The only way to beat one team three times in a season: sweep a division rival home and away, then beat them again in the playoffs.</p>${table([{h:'Year',v:r=>r.y},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'Beat',l:1,v:r=>fname(r.opp,r.y),f:r=>flink(r.opp,r.y)},{h:'Wins',l:1,v:r=>r.n,f:r=>`${r.n} of ${r.games}`}], FB.threeWins, {sort:0})}</section>`;
   }
   if (tab === 'games') {
     body = `<div class="grid2"><section><h2>Close Games</h2><p class="note">Regular-season record in games decided by 3, 7 or 10 points or fewer.</p>${table([{h:'Franchise',l:1,v:r=>fname(r.fid),f:r=>flink(r.fid)},recCol('≤ 3',r=>r.c3),recCol('≤ 7',r=>r.c7),recCol('≤ 10',r=>r.c10)], Object.values(FB.close), {sort:2})}</section>
@@ -2484,8 +2511,8 @@ const DR = (() => {
     const val = pid => Object.entries(PSEAS[pid] || {}).filter(([yy]) => +yy >= +y).reduce((s, [, a]) => s + a.pts, 0);
     /* where each conference ran its own draft (pick numbers repeat), each is re-run on its own */
     const sep = new Set(picks.map(p => p[0] + '.' + p[1])).size < picks.length;
-    const rows = []; for (const grp of sep ? ['AFC', 'NFC'].map(c => picks.filter(p => confOf(p[2], +y) === c)) : [picks]) {
-      const rs = grp.map((p, i) => ({ y: +y, rd: p[0], pick: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: round1(val(p[3])), first: round1(PSEAS[p[3]]?.[y]?.pts || 0) }));
+    const rows = []; for (const [c, grp] of sep ? ['AFC', 'NFC'].map(c => [c, picks.filter(p => confOf(p[2], +y) === c)]) : [['', picks]]) {
+      const rs = grp.map((p, i) => ({ y: +y, c, rd: p[0], pick: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: round1(val(p[3])), first: round1(PSEAS[p[3]]?.[y]?.pts || 0) }));
       rs.slice().sort((a, b) => b.pts - a.pts || a.ov - b.ov).forEach((r, i) => r.redo = i + 1);
       for (const r of rs) { r.gain = r.ov - r.redo; r.n = rs.length; }
       rows.push(...rs); }
@@ -2509,13 +2536,27 @@ function redoHTML(y) {
   return `<section><h2>Draft Redo</h2><p class="note">The ${y} rookie draft re-run with hindsight: players re-ranked by every LNFFL point they have scored since (${y}–${CUR}). Recent drafts will keep moving as careers play out.${sep ? ' Each conference drafted separately, so each draft is re-run on its own.' : ''}</p>
   ${cfs.length > 1 ? cfs.map(c => boardHTML(c, rows.filter(r => confOf(r.fid, +y) === c))).join('') : boardHTML(null, rows)}</section>`;
 }
+/* The redraft era (2009–2013): a full draft of every player each season. Only the 2009 Yahoo draft survives. */
+function redraftHTML() {
+  const ys = Object.keys(DB.drafts).filter(y => +y < ROOKIE_FROM && DB.drafts[y].length); if (!ys.length) return '';
+  const picks = ys.flatMap(y => DB.drafts[y].map((p, i) => ({ y: +y, rd: p[0], pk: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: PSEAS[p[3]]?.[y]?.pts || 0 })));
+  const rounds = {}; for (const p of picks) { const o = rounds[p.y + '|' + p.rd] ||= { y: p.y, rd: p.rd, n: 0, pts: 0, best: null }; o.n++; o.pts += p.pts; if (!o.best || p.pts > o.best.pts) o.best = p; }
+  for (const p of picks) { const o = rounds[p.y + '|' + p.rd]; p.vs = p.pts - o.pts / o.n; }
+  const pl = pid => PSEAS[pid] ? plink(pid) : esc(pname(pid));
+  return `<section><h2>The Redraft Era (2009–2013)</h2><p class="note">Until 2013 every season began with a full draft of every player, so these picks can't be set against the rookie drafts above. Only the ${ys.join(', ')} draft is on file; the 2011–2013 drafts went with NFL.com. Points are the player's LNFFL points that season.</p></section>
+  <div class="grid2"><section><h2>${ys.join(', ')} Redraft by Round</h2>${table([{h:'Year',v:r=>r.y},{h:'Round',v:r=>r.rd},{h:'Picks',v:r=>r.n},{h:'Avg Pts',v:r=>r.pts/r.n,f:r=>(r.pts/r.n).toFixed(1)},{h:'Best Pick',l:1,v:r=>r.best.pts,f:r=>`${pl(r.best.pid)} <span class="note">${fmt(round1(r.best.pts))} · ${esc(fname(r.best.fid, r.y))}</span>`}], Object.values(rounds), {sort:1, dir:1})}</section>
+  <section><h2>${ys.join(', ')} Redraft Steals</h2><p class="note">Points above the average for the round.</p>${table([{h:'Year',v:r=>r.y},{h:'Pick',l:1,v:r=>r.ov,f:r=>`#${r.ov} (rd ${r.rd})`},{h:'Player',l:1,v:r=>pname(r.pid),f:r=>pl(r.pid)},{h:'Franchise',l:1,v:r=>fname(r.fid,r.y),f:r=>flink(r.fid,r.y)},{h:'vs Round',v:r=>r.vs,f:r=>`+${fmt(round1(r.vs))}`}], picks.filter(p => p.vs > 0), {sort:4, limit:15})}</section></div>`;
+}
 function viewDraftRedo() {
   const all = Object.values(DR.years).flat();
   const yrs = Object.keys(DR.years).sort();
-  const best = yrs.map(y => { const r = DR.years[y]; return { y, steal: r.slice().sort((a, b) => b.gain - a.gain || b.pts - a.pts)[0], top: r.slice().sort((a, b) => b.pts - a.pts)[0], bust: r.filter(x => x.ov <= Math.ceil(x.n / 4)).sort((a, b) => a.pts - b.pts)[0], n: r.length }; }).reverse();
-  return `<div><h1>Draft Redo</h1><p class="sub">Every rookie draft since 2015 re-run with hindsight. A player's value is all the LNFFL points he has scored from his draft year to now; "+/-" is how many spots better (or worse) he turned out than where he went.</p></div>
+  /* one row per draft: a season where each conference drafted on its own gives an AFC row and an NFC row */
+  const drafts = yrs.flatMap(y => { const r = DR.years[y]; const cs = [...new Set(r.map(x => x.c))]; return cs.map(c => ({ y, c, r: r.filter(x => x.c === c) })); });
+  const dlab = r => `<a href="#draft-${r.y}">${r.y}</a>${r.c ? ` <span class="note">${r.c}</span>` : ''}`;
+  const best = drafts.map(({ y, c, r }) => { return { y, c, steal: r.slice().sort((a, b) => b.gain - a.gain || b.pts - a.pts)[0], top: r.slice().sort((a, b) => b.pts - a.pts)[0], bust: r.filter(x => x.ov <= Math.ceil(x.n / 4)).sort((a, b) => a.pts - b.pts)[0], n: r.length }; }).reverse();
+  return `<div><h1>Draft Redo</h1><p class="sub">Every rookie draft since 2015 re-run with hindsight. A player's value is all the LNFFL points he has scored from his draft year to now; "+/-" is how many spots better (or worse) he turned out than where he went. Where the AFC and NFC held separate drafts, each is re-run on its own and pick numbers count within that conference's draft.</p></div>
   <section><h2>Draft by Draft</h2>${table([
-    { h: 'Draft', v: r => r.y, f: r => `<a href="#draft-${r.y}">${r.y}</a>` }, { h: 'Picks', v: r => r.n },
+    { h: 'Draft', v: r => +r.y + (r.c === 'AFC' ? 0.1 : 0), f: dlab }, { h: 'Picks', v: r => r.n },
     { h: 'Should Have Gone 1st', l: 1, v: r => pname(r.top.pid), f: r => `${plink(r.top.pid)} <span class="note">went ${r.top.ov} · ${fmt(r.top.pts)} pts</span>` },
     { h: 'Biggest Steal', l: 1, v: r => r.steal.gain, f: r => `${plink(r.steal.pid)} <span class="note">pick ${r.steal.ov} → redo ${r.steal.redo}</span>` },
     { h: 'Biggest Miss (1st quarter)', l: 1, v: r => r.bust ? -r.bust.pts : 0, f: r => r.bust ? `${PSEAS[r.bust.pid] ? plink(r.bust.pid) : esc(pname(r.bust.pid))} <span class="note">pick ${r.bust.ov} · ${fmt(r.bust.pts)} pts</span>` : '' }
@@ -2524,7 +2565,7 @@ function viewDraftRedo() {
     { h: 'Franchise', l: 1, v: r => fname(r.fid), f: r => flink(r.fid) }, { h: 'Picks', v: r => r.n }, { h: 'Avg +/-', v: r => r.gain / r.n, f: r => (r.gain / r.n > 0 ? '+' : '') + (r.gain / r.n).toFixed(1), tip: 'Average spots gained per pick' },
     { h: 'Steals', v: r => r.steals, tip: 'Picks that turned out a quarter of the draft or more better (12+ spots in a 48-pick draft)' }, { h: 'Misses', v: r => r.busts, tip: 'Picks from the first quarter of the draft who fell into the last quarter' }, { h: 'Pts Drafted', v: r => round1(r.pts) }], DR.fr, { sort: 2 })}</section>
   <section><h2>Best Value Picks Ever</h2>${table([
-    { h: 'Draft', v: r => r.y, f: r => `<a href="#draft-${r.y}">${r.y}</a>` }, { h: 'Pick', v: r => r.ov }, { h: 'Player', l: 1, v: r => pname(r.pid), f: r => plink(r.pid) }, { h: 'Franchise', l: 1, v: r => fname(r.fid, r.y), f: r => flink(r.fid, r.y) }, { h: 'Pts', v: r => r.pts }, { h: '+/-', v: r => r.gain }
+    { h: 'Draft', v: r => r.y + (r.c === 'AFC' ? 0.1 : 0), f: dlab }, { h: 'Pick', v: r => r.ov }, { h: 'Player', l: 1, v: r => pname(r.pid), f: r => plink(r.pid) }, { h: 'Franchise', l: 1, v: r => fname(r.fid, r.y), f: r => flink(r.fid, r.y) }, { h: 'Pts', v: r => r.pts }, { h: '+/-', v: r => r.gain }
   ], all.filter(r => r.gain > 0), { sort: 5, limit: 20 })}</section></div>`;
 }
 
@@ -2567,7 +2608,9 @@ function viewRules() {
 const TL = (() => {
   const ev = []; let prev = null;
   const plat = y => y === 2009 ? 'Yahoo' : y <= 2013 ? 'NFL.com' : 'MyFantasyLeague';
-  const dual = (() => { const m = {}; for (const r of PW) { const k = r.pid + '|' + r.y + '|' + r.w; (m[k] ||= new Set()).add(r.fid); } let first = 9999; for (const [k, s] of Object.entries(m)) if (s.size > 1) first = Math.min(first, +k.split('|')[1]); return first < 9999 ? first : null; })();
+  /* the first season where players are routinely on two rosters at once (thousands of player-weeks from 2017);
+     a handful of one-off overlaps, from a trade or waiver landing mid-week, doesn't count */
+  const dual = (() => { const m = {}; for (const r of PW) { const k = r.pid + '|' + r.y + '|' + r.w; (m[k] ||= new Set()).add(r.fid); } const n = {}; for (const [k, s] of Object.entries(m)) if (s.size > 1) { const y = +k.split('|')[1]; n[y] = (n[y] || 0) + 1; } const ys = Object.keys(n).map(Number).filter(y => n[y] >= 100).sort((a, b) => a - b); return ys.length ? ys[0] : null; })();
   const pb = Math.min(...(DB.probowl || []).map(p => p.y)); const auc = Math.min(...Object.keys(DB.auctions || {}).map(Number));
   const rookie = Math.min(...Object.keys(DR.years).map(Number));
   for (const y of YEARS) { const s = DB.seasons[y].settings || {};
@@ -3847,8 +3890,11 @@ async function onLoadMember() {
 const BRAND = { v: {} };
 try { BRAND.v = JSON.parse(localStorage.getItem('lnffl_brand')) || {}; } catch {}
 const brandUrl = k => `${onCfg().supabaseUrl}/storage/v1/object/public/branding/${k}?v=${BRAND.v[k]}`;
+/* Team logos: "team-<fid>" in the same bucket, shown top right of that franchise's page */
+const teamLogoImg = fid => onCfg() && BRAND.v['team-' + fid] ? `<img src="${esc(brandUrl('team-' + fid))}" alt="${esc(fname(fid))} logo">` : '';
 function brandApply() {
   if (!onCfg()) return;
+  document.querySelectorAll('[data-tlogo]').forEach(el => { el.innerHTML = teamLogoImg(el.dataset.tlogo); });
   const logo = document.getElementById('logo');
   if (logo) { logo.innerHTML = BRAND.v.logo ? `<img src="${esc(brandUrl('logo'))}" alt="LNFFL">` : ''; logo.hidden = !BRAND.v.logo; }
   document.body.classList.toggle('has-logo', !!BRAND.v.logo);
@@ -3860,7 +3906,7 @@ function brandApply() {
   }
 }
 function brandSet(v) {
-  BRAND.v = { logo: v?.logo || null, favicon: v?.favicon || null };
+  BRAND.v = { ...Object.fromEntries(Object.entries(v || {}).filter(([k, x]) => /^team-\d{4}$/.test(k) && x)), logo: v?.logo || null, favicon: v?.favicon || null };
   try { localStorage.setItem('lnffl_brand', JSON.stringify(BRAND.v)); } catch {}
   brandApply();
 }
@@ -4011,7 +4057,11 @@ function viewAdmin() {
   <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>
   <section id="adm-brand"><h2>Logo and Favicon</h2><p class="note">PNG, JPG or WebP, up to 1 MB. Logo: transparent background, about 512 pixels tall; it shows in the header, left of the title. Favicon: square, 512 × 512; it shows in browser tabs and bookmarks.</p>
   ${['logo', 'favicon'].map(img => `<div class="ctrl"><b>${img === 'logo' ? 'Logo' : 'Favicon'}</b> ${BRAND.v[img] ? `<img class="admthumb" src="${esc(brandUrl(img))}" alt="">` : '<span class="note">None yet</span>'}
-    <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="${img}"> <button type="button" data-adm="brandup" data-img="${img}">Upload</button>${BRAND.v[img] ? ` <button type="button" data-adm="brandrm" data-img="${img}">Remove</button>` : ''}</div>`).join('')}${admMsg('brand')}</section>`;
+    <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="${img}"> <button type="button" data-adm="brandup" data-img="${img}">Upload</button>${BRAND.v[img] ? ` <button type="button" data-adm="brandrm" data-img="${img}">Remove</button>` : ''}</div>`).join('')}${admMsg('brand')}</section>
+  <section id="adm-teamlogo"><h2>Team Logos</h2><p class="note">Shown top right of each franchise's page. Best: a square PNG or WebP with a transparent background, 512 × 512 pixels, under 200 KB (1 MB at most). A new upload replaces the old one.</p>
+  <div class="ctrl"><select id="adm-team" aria-label="Franchise">${Object.keys(STAND[CUR] || {}).sort((a, b) => fname(a, CUR).localeCompare(fname(b, CUR))).map(f => `<option value="${f}">${esc(fname(f, CUR))}${BRAND.v['team-' + f] ? ' ✓' : ''}</option>`).join('')}</select>
+    <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="team"> <button type="button" data-adm="brandup" data-img="team">Upload</button></div>
+  ${Object.keys(BRAND.v).filter(k => /^team-/.test(k)).map(k => `<div class="ctrl"><img class="admthumb" src="${esc(brandUrl(k))}" alt=""> ${esc(fname(k.slice(5)))} <button type="button" data-adm="brandrm" data-img="${k}">Remove</button></div>`).join('')}${admMsg('teamlogo')}</section>`;
 }
 function admSay(k, text) { ADM.msg[k] = text; const el = document.getElementById(`adm-${k}-msg`); if (el) el.textContent = text; }
 async function admRefresh() { await admLoad(); onRerender(); }
@@ -4053,22 +4103,25 @@ async function admSubmit(f) {
   if (k === 'capstatus') return admCapStatus(+f.cleared.value || 0, f.note.value.trim());
 }
 async function admBrand(k, img) {
-  const name = img === 'logo' ? 'Logo' : 'Favicon';
+  const fileKey = img; if (img === 'team') img = 'team-' + document.getElementById('adm-team').value;
+  const team = /^team-\d{4}$/.test(img), m = team ? 'teamlogo' : 'brand';
+  const name = img === 'logo' ? 'Logo' : img === 'favicon' ? 'Favicon' : `${fname(img.slice(5))} logo`;
   if (k === 'brandup') {
-    const file = document.querySelector(`[data-adm-file="${img}"]`)?.files?.[0];
-    if (!file) return admSay('brand', 'Choose an image first.');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return admSay('brand', 'Use a PNG, JPG or WebP image.');
-    if (file.size > 1048576) return admSay('brand', `That image is over 1 MB (${(file.size / 1048576).toFixed(1)} MB). Save it smaller and try again.`);
+    const file = document.querySelector(`[data-adm-file="${fileKey}"]`)?.files?.[0];
+    if (!file) return admSay(m, 'Choose an image first.');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return admSay(m, 'Use a PNG, JPG or WebP image.');
+    if (file.size > 1048576) return admSay(m, `That image is over 1 MB (${(file.size / 1048576).toFixed(1)} MB). Save it smaller and try again.`);
     const { error } = await ON.sb.storage.from('branding').upload(img, file, { upsert: true, contentType: file.type, cacheControl: '3600' });
-    if (error) return admSay('brand', `Not uploaded: ${error.message}`);
+    if (error) return admSay(m, `Not uploaded: ${error.message}`);
   } else {
-    if (!confirm(`Remove the ${name.toLowerCase()}?`)) return;
+    if (!confirm(`Remove the ${team ? name : name.toLowerCase()}?`)) return;
     const { error } = await ON.sb.storage.from('branding').remove([img]);
-    if (error) return admSay('brand', `Not removed: ${error.message}`);
+    if (error) return admSay(m, `Not removed: ${error.message}`);
   }
   const value = { ...BRAND.v, [img]: k === 'brandup' ? Date.now() : null };
+  if (team && k !== 'brandup') delete value[img];
   const { error } = await ON.sb.from('settings').upsert({ key: 'branding', value }, { onConflict: 'key' });
-  ADM.msg.brand = error ? `The image was saved but the site wasn't told: ${error.message}` : k === 'brandup' ? `${name} updated. Everyone sees it on their next page load.` : `${name} removed.`;
+  ADM.msg[m] = error ? `The image was saved but the site wasn't told: ${error.message}` : k === 'brandup' ? `${name} updated. Everyone sees it on their next page load.` : `${name} removed.`;
   if (!error) brandSet(value);
   return admRefresh();
 }
