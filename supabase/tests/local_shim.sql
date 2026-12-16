@@ -19,3 +19,7 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select on storage.buckets to anon, authenticated;
 grant all on storage.objects to anon, authenticated;
+-- Supabase refuses deletes from storage.objects outside its Storage API, so the branding test can't delete either
+create function storage.protect_delete() returns trigger language plpgsql as $$ begin
+  raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.' using errcode = '42501'; end $$;
+create trigger protect_objects_delete before delete on storage.objects for each statement execute function storage.protect_delete();

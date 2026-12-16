@@ -44,13 +44,19 @@ do $$ begin
   insert into storage.objects (bucket_id, name) values ('branding', 'logo');
   update storage.objects set name = 'logo' where bucket_id = 'branding' and name = 'logo';
   if not found then raise exception 'FAIL admin: cannot replace the logo'; end if;
-  delete from storage.objects where bucket_id = 'branding' and name = 'logo';
-  if not found then raise exception 'FAIL admin: cannot remove the logo'; end if;
   begin insert into storage.objects (bucket_id, name) values ('other', 'x'); raise exception 'FAIL admin: wrote outside the branding bucket';
   exception when insufficient_privilege then null; end;
   insert into settings (key, value) values ('branding', '{"logo":1}') on conflict (key) do update set value = excluded.value;
 end $$;
 reset role;
+
+-- removing: Supabase only lets its Storage API delete files (it refuses SQL deletes, even here), so check the rule
+-- the Storage API applies instead: admins only, branding bucket only
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and cmd = 'DELETE'
+      and roles = array['authenticated']::name[] and qual like '%''branding''%' and qual like '%is_admin()%') then
+    raise exception 'FAIL admin: no admin-only rule for removing branding images'; end if;
+end $$;
 
 do $$ begin raise notice 'ALL BRANDING TESTS PASSED'; end $$;
 select 'ALL BRANDING TESTS PASSED' as result;
