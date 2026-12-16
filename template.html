@@ -2990,7 +2990,9 @@ function bracketState() {
   const game = (h, a) => { const r = playedWin(h, a); return { h, a, r, w: r ? r.w : null }; };
   const conf = {}; for (const c of ['AFC', 'NFC']) { const s = FS[c];
     const r1 = [game(s[1], s[6]), game(s[2], s[5]), game(s[3], s[4])];
-    const r2 = [game(r1[0].w, r1[1].w), game(s[0], r1[2].w)];
+    /* NFL reseeding: once the wildcard round is over, the 1 seed plays the lowest seed left and the other two meet */
+    const wn = r1.map(g => g.w), left = wn.every(Boolean) ? wn.slice().sort((x, z) => s.indexOf(x) - s.indexOf(z)) : [null, null, null];
+    const r2 = [game(left[0], left[1]), game(s[0], left[2])];
     const r3 = [game(r2[1].w, r2[0].w)];
     conf[c] = { seeds: s, rounds: [r1, r2, r3], champ: r3[0].w }; }
   const fin = game(conf.NFC.champ, conf.AFC.champ);
