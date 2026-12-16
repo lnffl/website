@@ -163,12 +163,19 @@ OWNER_FILL = {
 def clean_owner(o):
     o = ' '.join((o or '').split())
     return {'Iain Macleod': 'Iain MacLeod'}.get(o, o) or None
+# A blank owner takes, in order: a name confirmed for that year; the franchise's owner the season before (MFL hides
+# owner names from signed-out pulls, so the scheduled update's current season arrives blank); the franchise's
+# fill-in name. A new owner taking over while pulls are signed out needs a year entry in OWNER_FILL.
 for fid, ys in franchise_meta.items():
-    for y, m in ys.items():
+    prev = None
+    for y in sorted(ys):
+        m = ys[y]
         if not m.get('owner'):
             fill = OWNER_FILL.get(fid)
-            m['owner'] = fill.get(y) if isinstance(fill, dict) else fill
+            m['owner'] = fill.get(y) if isinstance(fill, dict) else None
+            m['owner'] = m['owner'] or prev or (fill if isinstance(fill, str) else None)
         m['owner'] = clean_owner(m.get('owner'))
+        prev = m['owner']
 
 players = {pid: v for pid, v in d['P'].items()}
 
