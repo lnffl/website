@@ -2459,28 +2459,37 @@ const DR = (() => {
   const out = {};
   for (const [y, picks] of Object.entries(DB.drafts)) { if (+y < 2015 || !picks.length) continue;
     const val = pid => Object.entries(PSEAS[pid] || {}).filter(([yy]) => +yy >= +y).reduce((s, [, a]) => s + a.pts, 0);
-    const rows = picks.map((p, i) => ({ y: +y, rd: p[0], pick: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: round1(val(p[3])), first: round1(PSEAS[p[3]]?.[y]?.pts || 0) }));
-    rows.slice().sort((a, b) => b.pts - a.pts || a.ov - b.ov).forEach((r, i) => r.redo = i + 1);
-    for (const r of rows) r.gain = r.ov - r.redo;
+    /* where each conference ran its own draft (pick numbers repeat), each is re-run on its own */
+    const sep = new Set(picks.map(p => p[0] + '.' + p[1])).size < picks.length;
+    const rows = []; for (const grp of sep ? ['AFC', 'NFC'].map(c => picks.filter(p => confOf(p[2], +y) === c)) : [picks]) {
+      const rs = grp.map((p, i) => ({ y: +y, rd: p[0], pick: p[1], ov: i + 1, fid: p[2], pid: p[3], pts: round1(val(p[3])), first: round1(PSEAS[p[3]]?.[y]?.pts || 0) }));
+      rs.slice().sort((a, b) => b.pts - a.pts || a.ov - b.ov).forEach((r, i) => r.redo = i + 1);
+      for (const r of rs) { r.gain = r.ov - r.redo; r.n = rs.length; }
+      rows.push(...rs); }
     out[y] = rows; }
-  const fr = {}; for (const rows of Object.values(out)) for (const r of rows) { const o = fr[r.fid] ||= { fid: r.fid, n: 0, gain: 0, pts: 0, steals: 0, busts: 0 }; o.n++; o.gain += r.gain; o.pts += r.pts; if (r.gain >= 12) o.steals++; if (r.ov <= 12 && r.redo > 36) o.busts++; }
+  const fr = {}; for (const rows of Object.values(out)) for (const r of rows) { const o = fr[r.fid] ||= { fid: r.fid, n: 0, gain: 0, pts: 0, steals: 0, busts: 0 }; o.n++; o.gain += r.gain; o.pts += r.pts; /* a quarter of the draft: 12 spots in a 48-pick draft, 8 in a 32-pick conference draft */ const q = r.n / 4; if (r.gain >= q) o.steals++; if (r.ov <= q && r.redo > 3 * q) o.busts++; }
   return { years: out, fr: Object.values(fr) };
 })();
 function redoHTML(y) {
   const rows = DR.years[y]; if (!rows) return '';
-  const board = rows.slice().sort((a, b) => a.ov - b.ov).map(r => ({ ...r, take: rows.find(x => x.redo === r.ov) }));
-  return `<section><h2>Draft Redo</h2><p class="note">The ${y} rookie draft re-run with hindsight: players re-ranked by every LNFFL point they have scored since (${y}–${CUR}). Recent drafts will keep moving as careers play out.</p>
-  <div class="grid2"><div>${table([
+  /* one board per conference, following the page's AFC / NFC switch; a separate conference draft was re-run on its own */
+  const cfs = ['AFC', 'NFC'].filter(c => rows.some(r => confOf(r.fid, +y) === c)), sep = new Set(rows.map(r => r.rd + '.' + r.pick)).size < rows.length;
+  const boardHTML = (c, rs) => { const pool = sep ? rs : rows;
+    const board = rs.slice().sort((a, b) => a.ov - b.ov).map(r => ({ ...r, take: pool.find(x => x.redo === r.ov) })).filter(r => r.take);
+    const grid = `<div class="grid2"><div>${table([
     { h: 'Redo', v: r => r.ov }, { h: 'Franchise', l: 1, v: r => fname(r.fid, y), f: r => flink(r.fid, +y) }, { h: 'Should Take', l: 1, v: r => pname(r.take.pid), f: r => PSEAS[r.take.pid] ? plink(r.take.pid) : esc(pname(r.take.pid)) },
     { h: 'Went', v: r => r.take.ov, tip: 'Where he actually went' }, { h: 'Pts', v: r => r.take.pts }], board, { sort: 0, dir: 1 })}</div>
   <div>${table([
     { h: 'Pick', v: r => r.ov }, { h: 'Player', l: 1, v: r => pname(r.pid), f: r => PSEAS[r.pid] ? plink(r.pid) : esc(pname(r.pid)) }, { h: 'Pos', l: 1, v: r => posLabel(P[r.pid]?.pos) },
-    { h: 'Pts Since', v: r => r.pts }, { h: 'Redo', v: r => r.redo }, { h: '+/-', v: r => r.gain, f: r => `<span class="${r.gain > 0 ? 'rW' : r.gain < 0 ? 'rL' : ''}">${r.gain > 0 ? '+' : ''}${r.gain}</span>`, tip: 'Picks gained against where he went' }], rows, { sort: 0, dir: 1 })}</div></div></section>`;
+    { h: 'Pts Since', v: r => r.pts }, { h: 'Redo', v: r => r.redo }, { h: '+/-', v: r => r.gain, f: r => `<span class="${r.gain > 0 ? 'rW' : r.gain < 0 ? 'rL' : ''}">${r.gain > 0 ? '+' : ''}${r.gain}</span>`, tip: 'Picks gained against where he went' }], rs, { sort: 0, dir: 1 })}</div></div>`;
+    return c ? `<div data-dcp="${c}" ${c === cfs[0] ? '' : 'hidden'}>${grid}</div>` : grid; };
+  return `<section><h2>Draft Redo</h2><p class="note">The ${y} rookie draft re-run with hindsight: players re-ranked by every LNFFL point they have scored since (${y}–${CUR}). Recent drafts will keep moving as careers play out.${sep ? ' Each conference drafted separately, so each draft is re-run on its own.' : ''}</p>
+  ${cfs.length > 1 ? cfs.map(c => boardHTML(c, rows.filter(r => confOf(r.fid, +y) === c))).join('') : boardHTML(null, rows)}</section>`;
 }
 function viewDraftRedo() {
   const all = Object.values(DR.years).flat();
   const yrs = Object.keys(DR.years).sort();
-  const best = yrs.map(y => { const r = DR.years[y]; return { y, steal: r.slice().sort((a, b) => b.gain - a.gain || b.pts - a.pts)[0], top: r.slice().sort((a, b) => b.pts - a.pts)[0], bust: r.filter(x => x.ov <= Math.ceil(r.length / 4)).sort((a, b) => a.pts - b.pts)[0], n: r.length }; }).reverse();
+  const best = yrs.map(y => { const r = DR.years[y]; return { y, steal: r.slice().sort((a, b) => b.gain - a.gain || b.pts - a.pts)[0], top: r.slice().sort((a, b) => b.pts - a.pts)[0], bust: r.filter(x => x.ov <= Math.ceil(x.n / 4)).sort((a, b) => a.pts - b.pts)[0], n: r.length }; }).reverse();
   return `<div><h1>Draft Redo</h1><p class="sub">Every rookie draft since 2015 re-run with hindsight. A player's value is all the LNFFL points he has scored from his draft year to now; "+/-" is how many spots better (or worse) he turned out than where he went.</p></div>
   <section><h2>Draft by Draft</h2>${table([
     { h: 'Draft', v: r => r.y, f: r => `<a href="#draft-${r.y}">${r.y}</a>` }, { h: 'Picks', v: r => r.n },
@@ -2490,7 +2499,7 @@ function viewDraftRedo() {
   ], best, { sort: 0 })}</section>
   <div class="grid2"><section><h2>Best Drafters</h2>${table([
     { h: 'Franchise', l: 1, v: r => fname(r.fid), f: r => flink(r.fid) }, { h: 'Picks', v: r => r.n }, { h: 'Avg +/-', v: r => r.gain / r.n, f: r => (r.gain / r.n > 0 ? '+' : '') + (r.gain / r.n).toFixed(1), tip: 'Average spots gained per pick' },
-    { h: 'Steals', v: r => r.steals, tip: 'Picks that turned out 12+ spots better' }, { h: 'Misses', v: r => r.busts, tip: 'Top-12 picks who fell outside the top 36' }, { h: 'Pts Drafted', v: r => round1(r.pts) }], DR.fr, { sort: 2 })}</section>
+    { h: 'Steals', v: r => r.steals, tip: 'Picks that turned out a quarter of the draft or more better (12+ spots in a 48-pick draft)' }, { h: 'Misses', v: r => r.busts, tip: 'Picks from the first quarter of the draft who fell into the last quarter' }, { h: 'Pts Drafted', v: r => round1(r.pts) }], DR.fr, { sort: 2 })}</section>
   <section><h2>Best Value Picks Ever</h2>${table([
     { h: 'Draft', v: r => r.y, f: r => `<a href="#draft-${r.y}">${r.y}</a>` }, { h: 'Pick', v: r => r.ov }, { h: 'Player', l: 1, v: r => pname(r.pid), f: r => plink(r.pid) }, { h: 'Franchise', l: 1, v: r => fname(r.fid, r.y), f: r => flink(r.fid, r.y) }, { h: 'Pts', v: r => r.pts }, { h: '+/-', v: r => r.gain }
   ], all.filter(r => r.gain > 0), { sort: 5, limit: 20 })}</section></div>`;

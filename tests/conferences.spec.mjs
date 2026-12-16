@@ -55,3 +55,24 @@ test('the shared 2016 draft keeps its league-wide overall numbers in each confer
     assert.ok(ov.length > 10 && ov.length < 48, `AFC picks: ${ov.length}`); assert.ok(Math.max(...ov) > ov.length, `overall keeps league numbering: ${Math.max(...ov)}`);
   } finally { await p.close2(); }
 });
+
+test('the draft redo is re-run within each conference draft and follows the AFC / NFC switch', async () => {
+  const p = await openSite({ hash: 'draft-2025' });
+  try {
+    for (const c of ['AFC', 'NFC']) {
+      await p.click(`[data-dc="${c}"]`);
+      const r = await p.evaluate(c => {
+        const sec = [...document.querySelectorAll('#app section')].find(s => s.querySelector('h2')?.textContent === 'Draft Redo');
+        const tabs = [...sec.querySelectorAll('table')].filter(t => t.offsetParent);
+        const col = (t, i) => [...t.querySelectorAll('tbody tr')].map(tr => tr.children[i].textContent.trim());
+        const fids = [...tabs[0].querySelectorAll('tbody a[href^="#team-"]')].map(a => a.getAttribute('href').slice(6));
+        const nums = a => a.map(Number).sort((x, z) => x - z).join();
+        return { tables: tabs.length, teams: fids.length, mine: fids.every(f => confOf(f, 2025) === c),
+          redo: nums(col(tabs[0], 0)) === nums(Array.from({ length: 32 }, (_, i) => i + 1)), went: Math.max(...col(tabs[0], 3).map(Number)),
+          picks: nums(col(tabs[1], 0)) === nums(Array.from({ length: 32 }, (_, i) => i + 1)), redo2: Math.max(...col(tabs[1], 4).map(Number)) };
+      }, c);
+      assert.deepEqual(r, { tables: 2, teams: 32, mine: true, redo: true, went: 32, picks: true, redo2: 32 }, c);
+    }
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
