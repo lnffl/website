@@ -17,7 +17,7 @@ RX = re.compile(r"^Dropped (?P<last>[^,]+), (?P<first>.+?) (?P<nfl>[A-Z]{2,3}) (
 
 def norm(n):
     n = unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode().lower()
-    n = re.sub(r"[.'`\u2019-]", '', n)
+    n = re.sub(r"[.,'`\u2019-]", '', n)
     n = re.sub(r'\b(jr|sr|ii|iii|iv|v)\b', '', n)
     return re.sub(r'\s+', ' ', n).strip()
 POSG = {'QB': 'QB', 'RB': 'RB', 'FB': 'RB', 'HB': 'RB', 'WR': 'WR', 'TE': 'TE', 'K': 'PK', 'PK': 'PK'}
@@ -28,7 +28,7 @@ def waiver(name, pos, ts):
     for e in SPOT:
         if norm(e['name']) != norm(name) or POSG.get(e['pos']) != POSG.get(pos, pos): continue
         d = datetime.date.fromisoformat(e['date'])
-        lab = d.strftime('%-d %b %Y')
+        lab = f"{d.day} {d.strftime('%b %Y')}"
         if e['type'] == 'Retirement' and d <= day:
             return f'Retired {lab} (Spotrac)'
         if e['type'] == 'Suspension' and d <= day:
