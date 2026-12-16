@@ -1,5 +1,5 @@
 {
- "checked": 1797439560,
+ "checked": 1797440739,
  "rows": [
   {
    "id": "s002",
@@ -2979,5 +2979,5 @@
  ],
  "waiting": [],
  "pending": [],
- "spotrac": null
+ "status": null
 }
