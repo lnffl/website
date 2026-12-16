@@ -1,5 +1,5 @@
 import json, os, subprocess, shutil
-EXTRA = {'oddsHist': 'data/odds_history.json', 'dates': 'data/dates.json', 'rulebook': 'data/rulebook.json'}
+EXTRA = {'oddsHist': 'data/odds_history.json', 'dates': 'data/dates.json', 'rulebook': 'data/rulebook.json', 'cap': 'data/cap.json'}
 
 
 def online():
@@ -21,6 +21,8 @@ def write():
     open('lnffl.html', 'w', encoding='utf-8').write(page)
     os.makedirs('public', exist_ok=True)  # what Vercel serves
     open('public/index.html', 'w', encoding='utf-8').write(page)
+    # the ids in the Cap Penalties ledger, for the Admin page's "Clear LNFFL drops" bookmark (which runs on MFL's site)
+    json.dump({'ids': [r['id'] for r in d.get('cap', {}).get('rows', [])]}, open('public/cap.json', 'w'), separators=(',', ':'))
 
 
 write()

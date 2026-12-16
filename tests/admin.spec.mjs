@@ -82,32 +82,67 @@ test('admin uploads next week\'s lineups', async () => {
   } finally { await p.close2(); }
 });
 
-test('cap import adds new drops, skips recorded ones and reports conflicts', async () => {
-  const same = { id: 'm1-1', doc: { player: 'A', salary: 4, years: 1, amount: 1 } };
-  const diff = { id: 'm3-3', doc: { player: 'C', salary: 8, years: 2, amount: 4 } };
-  const p = await openSite({ hash: 'admin', ...asAdmin, api: adminApi({ capExisting: [same, { id: 'm3-3', doc: { player: 'C', salary: 8, years: 1, amount: 2 } }] }) });
-  try {
-    await p.fill('form[data-adm="capimport"] textarea', JSON.stringify({ rows: [same, { id: 'm2-2', doc: { player: 'B', salary: 4, years: 1, amount: 1 } }, diff] }));
-    await go(p, 'form[data-adm="capimport"] button');
-    const w = writes(p, '/rest/v1/cap');
-    assert.equal(w.length, 1);
-    assert.deepEqual(w[0].body.map(r => r.id), ['m2-2']);
-    const msg = await p.textContent('#adm-cap-msg');
-    assert.match(msg, /1 added, 1 already recorded/);
-    assert.match(msg, /m3-3/);
-    await p.fill('form[data-adm="capstatus"] [name=cleared]', '2');
-    await go(p, 'form[data-adm="capstatus"] button');
-    const st = [].concat(writes(p, '/rest/v1/cap_status')[0].body)[0];
-    assert.equal(st.id, 1); assert.equal(st.doc.added, 1); assert.equal(st.doc.cleared, 2);
-    assert.ok(Math.abs(st.doc.checked - Date.now() / 1000) < 60);
-  } finally { await p.close2(); }
+const PENDING = [
+  { id: 'm1799000000-0', mflId: '0', fid: '0004', ts: 1799000000, amount: 2.5, desc: 'Dropped Estime, Audric NOS RB (Salary: $10.00, Years Left On Contract: 1, Type Contract: Standard)', why: "MFL's player status couldn't be checked",
+    doc: { fid: '0004', player: 'Audric Estime', pos: 'RB', nfl: 'NOS', salary: 10, years: 1, amount: 2.5, ts: 1799000000, src: 'mfl', mflId: '0', contract: 'Standard' } },
+  { id: 'm1799000000-1', mflId: '1', fid: '0023', ts: 1799000000, amount: 5, desc: 'something odd', why: 'could not read the description', doc: null }];
+const capState = (p, cap) => p.evaluate(c => { Object.assign(DB.cap, c); onRerender(); }, cap);
+
+test('Cap Sync charges or waives a held drop into the ledger, and lists drops waiting to clear from MFL', async () => {
+  for (const k of ['capcharge', 'capwaive']) {
+    const p = await openSite({ hash: 'admin', ...asAdmin, api: adminApi() });
+    try {
+      const old = await p.evaluate(() => DB.cap.rows[DB.cap.rows.length - 1].id);
+      await capState(p, { pending: PENDING, waiting: [old] });
+      await p.waitForSelector('#adm-cap [data-cap-pending]');
+      const t = await p.textContent('#adm-cap');
+      assert.match(t, /Needs your decision/);
+      assert.match(t, /Audric Estime/);
+      assert.match(t, /Fix or delete it in MFL/);
+      assert.match(t, /Waiting to clear from MFL/);
+      assert.ok(await p.getAttribute('#adm-cap a[href*="C=SALADJ"]', 'href'));
+      await go(p, `[data-adm="${k}"][data-id="m1799000000-0"]`);
+      const w = writes(p, '/rest/v1/cap');
+      assert.equal(w.length, 1);
+      const row = [].concat(w[0].body)[0];
+      assert.equal(row.id, 'm1799000000-0');
+      assert.equal(row.doc.amount, k === 'capcharge' ? 2.5 : 0);
+      if (k === 'capwaive') { assert.equal(row.doc.mflAmount, 2.5); assert.equal(row.doc.note, 'Waived by the commissioner'); }
+      assert.match(await p.textContent('#adm-cap-msg'), k === 'capcharge' ? /charged 2\.50/ : /waived/);
+      assert.equal(await p.$('[data-cap-pending="m1799000000-0"]'), null);
+    } finally { await p.close2(); }
+  }
 });
 
-test('"Checked, nothing new" records the check with nothing added', async () => {
+test('Clear LNFFL drops ticks only the recorded adjustments on MFL, asks, then deletes', async () => {
   const p = await openSite({ hash: 'admin', ...asAdmin, api: adminApi() });
+  let href;
+  try { href = await p.getAttribute('[data-cap-bookmark]', 'href'); } finally { await p.close2(); }
+  assert.match(href, /^javascript:/);
+  const { chromium } = await import('playwright');
+  const b = await chromium.launch(); const pg = await b.newPage();
+  const adj = [
+    { id: '0', timestamp: '1797429600', franchise_id: '0004', amount: '2.5', description: 'Dropped Estime, Audric NOS RB (Salary: $10.00, Years Left On Contract: 1, Type Contract: Standard)' },
+    { id: '1', timestamp: '1797429600', franchise_id: '0023', amount: '0.25', description: 'Dropped Parkinson, Colby LAR TE (Salary: $1.00, Years Left On Contract: 1, Type Contract: Standard)' },
+    { id: '2', timestamp: '1797500000', franchise_id: '0001', amount: '1', description: 'Dropped New, Guy BUF WR (Salary: $4.00, Years Left On Contract: 1, Type Contract: Standard)' }];
+  const row = a => `<tr><td>${a.franchise_id}</td><td>${a.amount}</td><td>${a.description}</td><td><input type="checkbox" name="D_${a.id}"></td></tr>`;
+  await pg.route('https://www45.myfantasyleague.com/**', r => {
+    const u = new URL(r.request().url());
+    if (u.pathname.endsWith('/export')) return r.fulfill({ json: { salaryAdjustments: { salaryAdjustment: adj } } });
+    return r.fulfill({ contentType: 'text/html', body: `<table>${adj.map(row).join('')}</table><input type="checkbox" name="DEL_ALL_ADJ" checked>
+      <input type="button" name="DSUBMIT" value="Delete Salary Adjustments" onclick="window.deleted=[...document.querySelectorAll('input:checked')].map(b=>b.name)">` });
+  });
+  await pg.route('https://www.lnffl.com/cap.json*', r => r.fulfill({ json: { ids: ['m1797429600-0'] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
+  await pg.route('https://test.supabase.co/**', r => r.fulfill({ json: [{ id: 'm1797429600-1' }], headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } }));
   try {
-    await go(p, '[data-adm="capnothing"]');
-    const st = [].concat(writes(p, '/rest/v1/cap_status')[0].body)[0];
-    assert.equal(st.doc.added, 0); assert.equal(st.doc.cleared, 0);
-  } finally { await p.close2(); }
+    await pg.goto('https://www45.myfantasyleague.com/2026/csetup?L=66918&C=SALADJ');
+    let msg = '';
+    pg.once('dialog', d => { msg = d.message(); d.accept(); });
+    await pg.evaluate(code => (0, eval)(code), decodeURIComponent(href.slice('javascript:'.length)));
+    await pg.waitForFunction(() => window.deleted);
+    assert.deepEqual(await pg.evaluate(() => window.deleted), ['D_0', 'D_1']);
+    assert.match(msg, /Delete 2 salary adjustments/);
+    assert.match(msg, /Estime, Audric NOS RB: \$2\.5/);
+    assert.match(msg, /1 not yet recorded will be left alone/);
+  } finally { await b.close(); }
 });

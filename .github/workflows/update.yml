@@ -77,6 +77,10 @@ jobs:
           node tools/pull.mjs --out data/pull | tee pull.out
           echo "lineups_only=$(tail -n 1 pull.out | node -e "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>console.log(JSON.parse(s).lineupsOnly))")" >> "$GITHUB_OUTPUT"
 
+      - name: Record new cap penalty drops
+        continue-on-error: true           # a problem here never holds up the site; the ledger file is left as it was
+        run: node tools/capcheck.mjs
+
       - name: Merge
         run: |
           python -I -X utf8 tools/merge2026.py data/pull/lnffl_2026.json data/pull/lnffl_injuries_2026.json \

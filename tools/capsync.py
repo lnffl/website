@@ -1,6 +1,6 @@
 """Turn MFL's salary adjustments export into Cap Penalties ledger rows.
 Usage: python3 -I tools/capsync.py <salaryAdjustments.json> <out_dir> [spotrac.json]
-With spotrac.json (from tools/spotrac.js) a drop is waived (amount 0, with a note) if the player retired on or before the drop
+With spotrac.json (from tools/spotrac.js, or MFL's player status from tools/capcheck.mjs: entries with their own note) a drop is waived (amount 0, with a note) if the player retired on or before the drop
 date, or was serving a suspension on the drop date (from the suspension date for 7 days per game banned, 3 days' grace;
 indefinite suspensions count until a later Spotrac entry). Waived drops still go in the ledger and are still cleared from MFL.
 Writes <out_dir>/<docId>.json for each drop it can parse (doc id m<timestamp>-<mfl id>) and prints a JSON summary:
@@ -29,6 +29,8 @@ def waiver(name, pos, ts):
         if norm(e['name']) != norm(name) or POSG.get(e['pos']) != POSG.get(pos, pos): continue
         d = datetime.date.fromisoformat(e['date'])
         lab = f"{d.day} {d.strftime('%b %Y')}"
+        if e.get('note') and d <= day and (e['type'] == 'Retirement' or e.get('games') == 'indef'):
+            return e['note']
         if e['type'] == 'Retirement' and d <= day:
             return f'Retired {lab} (Spotrac)'
         if e['type'] == 'Suspension' and d <= day:

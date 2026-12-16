@@ -2955,21 +2955,23 @@ function viewWatch() {
 
 /* ================= CAP PENALTIES ================= */
 /* Dropping a contracted player costs 25% of his salary for each year left on the deal, charged to next season's cap.
-   The ledger lives in the artifact database (collection "cap"); a daily job copies new drops in from MFL's salary adjustments. */
+   The ledger is built into the page (data/cap.json): every MFL update records new drops from MFL's salary adjustments
+   (tools/capcheck.mjs). Drops the commissioner charged or waived on the Admin page are in Supabase's cap table until the
+   next update copies them in, so they're added here as soon as they're saved. */
 const CAP_BASE = 3012, CAP_NEXT = CUR + 1;
-const CAP = { rows: [], meta: null, ready: false, err: null, started: false, fid: '' };
+const CAP = { rows: DB.cap?.rows || [], meta: DB.cap ? { checked: DB.cap.checked } : null, ready: !!DB.cap, err: DB.cap ? null : 'off', started: false, fid: '' };
 const capMoney = v => (Math.round(Number(v || 0) * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const capDate = ts => ts ? new Date(ts * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 function capRerender() { if (location.hash === '#cap') { const y = scrollY; route(); scrollTo(0, y); } }
 async function capInit() {
   if (CAP.started) return; CAP.started = true;
   await ON.readyP;
-  if (!ON.sb) { CAP.err = 'off'; capRerender(); return; }
-  const [rows, st] = await Promise.all([ON.sb.from('cap').select('id,doc'), ON.sb.from('cap_status').select('doc').eq('id', 1).maybeSingle()]);
-  if (rows.error) { CAP.err = rows.error.message || 'unavailable'; capRerender(); return; }
-  CAP.rows = (rows.data || []).map(r => ({ id: r.id, ...(r.doc || {}) }));
-  CAP.meta = st.data?.doc || null;
-  CAP.ready = true; capRerender();
+  if (!ON.sb) return;
+  const r = await ON.sb.from('cap').select('id,doc');
+  if (r.error) return;
+  const have = new Set(CAP.rows.map(x => x.id));
+  const add = (r.data || []).filter(x => !have.has(x.id)).map(x => ({ id: x.id, ...(x.doc || {}) }));
+  if (add.length) { CAP.rows = CAP.rows.concat(add); capRerender(); if (location.hash === '#admin') onRerender(); }
 }
 function viewCap() {
   capInit();
@@ -4021,7 +4023,7 @@ document.addEventListener('click', async e => {
   ON.user = null; ON.member = null; onRerender();
 });
 /* ---------- Admin page (#admin): commissioner only; the database refuses these writes from anyone else ---------- */
-const ADM = { loaded: false, members: [], seasons: {}, hof: {}, lwFrom: null, msg: {}, capAdded: 0 };
+const ADM = { loaded: false, members: [], seasons: {}, hof: {}, lwFrom: null, msg: {} };
 async function admLoad() {
   const [m, s, h, st] = await Promise.all([ON.sb.from('members').select('email,name,franchise_id,role').order('name'),
     ON.sb.from('award_seasons').select('season,closes_at'), ON.sb.from('hof_classes').select('class,closes_at'), ON.sb.from('settings').select('key,value')]);
@@ -4054,9 +4056,7 @@ function viewAdmin() {
   <div class="ctrl"><button type="button" data-adm="lwnow">Make public now</button> <label>Admin only until <input type="date" id="adm-lwdate" value="${admDay(lwPublic ? '' : ADM.lwFrom)}"></label> <button type="button" data-adm="lwuntil">Save</button></div>${admMsg('lw')}
   <h3>Next week's lineups</h3><p class="note">Paste the output of tools/push_lineups.js (run in your logged-in MFL tab).</p>
   <form data-adm="lineups"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Save lineups</button></form>${admMsg('lineups')}</section>
-  <section><h2>Cap Sync</h2><p class="note">See tools/CAP_RUNBOOK.md. Paste import.json from capsync.py.</p>
-  <form data-adm="capimport"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Import drops</button></form>${admMsg('cap')}
-  <form data-adm="capstatus" class="ctrl"><label>Cleared from MFL <input name="cleared" type="number" min="0" value="0" style="width:5em"></label> <input name="note" placeholder="Note (optional)"> <button type="submit">Save status</button> <button type="button" data-adm="capnothing">Checked, nothing new</button></form>${admMsg('capstatus')}</section>
+  ${admCap()}
   <section id="adm-brand"><h2>Logo and Favicon</h2><p class="note">PNG, JPG or WebP, up to 1 MB. Logo: transparent background, about 512 pixels tall; it shows in the header, left of the title. Favicon: square, 512 × 512; it shows in browser tabs and bookmarks.</p>
   ${['logo', 'favicon'].map(img => `<div class="ctrl"><b>${img === 'logo' ? 'Logo' : 'Favicon'}</b> ${BRAND.v[img] ? `<img class="admthumb" src="${esc(brandUrl(img))}" alt="">` : '<span class="note">None yet</span>'}
     <input type="file" accept="image/png,image/jpeg,image/webp" data-adm-file="${img}"> <button type="button" data-adm="brandup" data-img="${img}">Upload</button>${BRAND.v[img] ? ` <button type="button" data-adm="brandrm" data-img="${img}">Remove</button>` : ''}</div>`).join('')}${admMsg('brand')}</section>
@@ -4067,13 +4067,51 @@ function viewAdmin() {
 }
 function admSay(k, text) { ADM.msg[k] = text; const el = document.getElementById(`adm-${k}-msg`); if (el) el.textContent = text; }
 async function admRefresh() { await admLoad(); onRerender(); }
-async function admCapStatus(cleared, note) {
-  const doc = { checked: Math.floor(Date.now() / 1000), added: ADM.capAdded, cleared, note: note || '' };
-  const { error } = await ON.sb.from('cap_status').upsert({ id: 1, doc }, { onConflict: 'id' });
-  admSay('capstatus', error ? `Not saved: ${error.message}` : `Status saved: ${doc.added} added, ${cleared} cleared.`);
-  if (!error) ADM.capAdded = 0;
+/* Cap Sync: every MFL update records new drops by itself (tools/capcheck.mjs, see tools/CAP_RUNBOOK.md). Here the
+   commissioner clears recorded drops from MFL with the bookmark, and charges or waives any drop the update held back. */
+const CAP_MFL = `https://www45.myfantasyleague.com/${CUR}/csetup?L=66918&C=SALADJ`;
+/* the "Clear LNFFL drops" bookmark: run on MFL's salary adjustments page while signed in to MFL. It ticks only the
+   adjustments the LNFFL ledger has recorded (matched on MFL's id, time and text), never "delete all", asks, then deletes. */
+function capClear(cfg) {
+  (async () => {
+    const del = document.querySelector('[name=DSUBMIT]');
+    if (!/myfantasyleague\.com$/.test(location.hostname) || !del) return alert('Open MFL\'s salary adjustments page first (Commissioner, Salary Adjustments), then press Clear LNFFL drops again.');
+    const ex = await (await fetch(`/${cfg.y}/export?TYPE=salaryAdjustments&L=${cfg.l}&JSON=1&_=${Date.now()}`, { cache: 'no-store' })).json();
+    const adj = [].concat(ex.salaryAdjustments?.salaryAdjustment || []);
+    const ids = new Set((await (await fetch(`${cfg.ledger}?_=${Date.now()}`, { cache: 'no-store' })).json()).ids);
+    try { const r = await fetch(`${cfg.sb}/rest/v1/cap?select=id`, { headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` } }); if (r.ok) for (const x of await r.json()) ids.add(x.id); } catch (e) {}
+    const all = document.querySelector('[name=DEL_ALL_ADJ]'); if (all) all.checked = false;
+    document.querySelectorAll('input[type=checkbox][name^="D_"]').forEach(b => { b.checked = false; });
+    const go = adj.filter(a => ids.has(`m${a.timestamp}-${a.id}`));
+    if (!go.length) return alert(`Nothing to clear: none of MFL's ${adj.length} salary adjustment${adj.length === 1 ? '' : 's'} is in the LNFFL ledger yet.`);
+    const box = a => { const b = document.querySelector(`input[name="D_${a.id}"]`); return b && b.closest('tr') && b.closest('tr').textContent.includes(a.description) ? b : null; };
+    if (go.some(a => !box(a))) return alert('This page is out of date. Reload it and press Clear LNFFL drops again.');
+    go.forEach(a => { box(a).checked = true; });
+    const left = adj.length - go.length;
+    const list = go.map(a => `${a.description.replace(/^Dropped /, '').replace(/ \(Salary.*$/, '')}: $${a.amount}`).join('\n');
+    if (!confirm(`Delete ${go.length} salary adjustment${go.length === 1 ? '' : 's'} from MFL? Each is recorded in the LNFFL ledger.\n\n${list}${left ? `\n\n${left} not yet recorded will be left alone.` : ''}`)) { go.forEach(a => { box(a).checked = false; }); return; }
+    del.click();
+  })().catch(e => alert(`Clear LNFFL drops failed: ${e.message}`));
 }
-const capSame = (a, b) => ['player', 'salary', 'years', 'amount'].every(k => String(a?.[k]) === String(b?.[k]) || Number(a?.[k]) === Number(b?.[k]) && a?.[k] != null);
+function capBookmark() {
+  const cfg = { y: CUR, l: 66918, ledger: 'https://www.lnffl.com/cap.json', sb: DB.online?.supabaseUrl || '', key: DB.online?.supabaseAnonKey || '' };
+  return 'javascript:' + encodeURIComponent(`(${capClear})(${JSON.stringify(cfg)})`);
+}
+function admCap() {
+  capInit();
+  const c = DB.cap || { rows: [], waiting: [], pending: [] }, have = new Set(CAP.rows.map(r => r.id));
+  const by = Object.fromEntries((c.rows || []).map(r => [r.id, r]));
+  const waiting = (c.waiting || []).map(id => by[id]).filter(Boolean);
+  const pending = (c.pending || []).filter(p => !have.has(p.id));
+  const when = c.checked ? new Date(c.checked * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'not yet';
+  const who = r => `${esc(r.player || '')} <span class="note">${esc(r.fid ? fname(r.fid, CUR) : '')}</span>`;
+  return `<section id="adm-cap"><h2>Cap Sync</h2><p class="note">Every MFL update records new drops by itself (last check ${esc(when)}). A player MFL lists as retired or suspended is waived. Anything it can't settle waits below for you.</p>
+  ${pending.length ? `<h3>Needs your decision</h3>${pending.map(p => `<div class="ctrl" data-cap-pending="${esc(p.id)}"><span>${p.doc ? `<b>${esc(p.doc.player)}</b>, ${esc(fname(p.fid, CUR))}, $${capMoney(p.doc.salary)} with ${p.doc.years} year${p.doc.years === 1 ? '' : 's'} left: ${capMoney(p.doc.amount)}` : esc(p.desc)}<br><span class="note">${esc(p.why)}</span></span>
+    ${p.doc ? `<button type="button" data-adm="capcharge" data-id="${esc(p.id)}">Charge ${capMoney(p.doc.amount)}</button> <button type="button" data-adm="capwaive" data-id="${esc(p.id)}">Waive</button>` : '<span class="note">Fix or delete it in MFL.</span>'}</div>`).join('')}` : ''}
+  ${waiting.length ? `<h3>Waiting to clear from MFL</h3><p>${waiting.map(who).join(', ')}</p>
+  <p>Open <a href="${CAP_MFL}" target="_blank" rel="noopener">MFL's salary adjustments page</a>, signed in to MFL, and press your <b>Clear LNFFL drops</b> bookmark. It ticks only the drops recorded here and asks before deleting. This list updates at the next MFL update.</p>` : `<p>Nothing waiting to clear from MFL.</p>`}
+  <p class="note">The bookmark, once: drag this to your browser's bookmarks bar. <a class="chip" href="${capBookmark()}" data-cap-bookmark onclick="event.preventDefault();alert('Drag this to your bookmarks bar, then press it on the MFL salary adjustments page.')">Clear LNFFL drops</a></p>${admMsg('cap')}</section>`;
+}
 async function admSubmit(f) {
   const k = f.dataset.adm;
   if (k === 'addmember') {
@@ -4090,19 +4128,6 @@ async function admSubmit(f) {
     const { error } = await ON.sb.from('lineup_push').upsert(rows, { onConflict: 'season,week,franchise_id' });
     return admSay('lineups', error ? `Not saved: ${error.message}` : `${rows.length} lineups saved for week ${d.week}.`);
   }
-  if (k === 'capimport') {
-    let d; try { d = JSON.parse(f.querySelector('textarea').value); } catch { return admSay('cap', 'That isn\'t valid JSON.'); }
-    const rows = (d.rows || []).filter(r => r && r.id && r.doc);
-    if (!rows.length) return admSay('cap', 'No drops found in that text.');
-    const { data: have, error: e1 } = await ON.sb.from('cap').select('id,doc').in('id', rows.map(r => r.id));
-    if (e1) return admSay('cap', `Couldn't check the ledger: ${e1.message}`);
-    const by = Object.fromEntries((have || []).map(r => [r.id, r.doc]));
-    const add = rows.filter(r => !(r.id in by)), same = rows.filter(r => r.id in by && capSame(by[r.id], r.doc)), clash = rows.filter(r => r.id in by && !capSame(by[r.id], r.doc));
-    if (add.length) { const { error } = await ON.sb.from('cap').insert(add.map(r => ({ id: r.id, doc: r.doc }))); if (error) return admSay('cap', `Not saved: ${error.message}`); }
-    ADM.capAdded += add.length;
-    return admSay('cap', `${add.length} added, ${same.length} already recorded.${clash.length ? ` Recorded with different values (don't clear these in MFL): ${clash.map(r => r.id).join(', ')}.` : ''} Confirmed: ${[...add, ...same].map(r => r.id).join(', ') || 'none'}.`);
-  }
-  if (k === 'capstatus') return admCapStatus(+f.cleared.value || 0, f.note.value.trim());
 }
 async function admBrand(k, img) {
   const fileKey = img; if (img === 'team') img = 'team-' + document.getElementById('adm-team').value;
@@ -4159,7 +4184,15 @@ async function admClick(b) {
     return admRefresh();
   }
   if (k === 'brandup' || k === 'brandrm') return admBrand(k, b.dataset.img);
-  if (k === 'capnothing') { ADM.capAdded = 0; return admCapStatus(0, 'nothing new'); }
+  if (k === 'capcharge' || k === 'capwaive') {
+    const p = (DB.cap?.pending || []).find(x => x.id === b.dataset.id); if (!p?.doc) return;
+    const doc = k === 'capcharge' ? p.doc : { ...p.doc, mflAmount: p.doc.amount, amount: 0, note: 'Waived by the commissioner' };
+    const { error } = await ON.sb.from('cap').insert({ id: p.id, doc });
+    if (error) return admSay('cap', `Not saved: ${error.message}`);
+    ADM.msg.cap = `${p.doc.player} ${k === 'capcharge' ? `charged ${capMoney(doc.amount)}` : 'waived'}. It's in the ledger now; clear it from MFL with the bookmark.`;
+    CAP.rows = CAP.rows.concat({ id: p.id, ...doc });
+    return admRefresh();
+  }
 }
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-adm]'); if (!f || !onIsAdmin()) return; e.preventDefault(); admSubmit(f); });
 document.addEventListener('click', e => { const b = e.target.closest('button[data-adm]'); if (!b || !onIsAdmin()) return; e.preventDefault(); admClick(b); });
