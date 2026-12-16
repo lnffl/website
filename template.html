@@ -538,17 +538,23 @@ function viewSeason(y) {
    <h1 style="margin-top:10px">${y} ${esc((DB.seasons[y].name||'Season').replace(/\s*\d{4}$/,''))}</h1>
    <div class="meta">${c?`<span><b>Champion:</b> ${flink(c.fid,y)}${c.ru?` def. ${flink(c.ru,y)}`:''} ${c.score?'('+c.score+')':''}</span>`:(y===CUR?'<span><b>Status:</b> in progress</span>':'')}<span><b>Teams:</b> ${rows.length}</span>${DRAFT_YEARS.includes(String(y))?`<span><a href="#draft-${y}">${y} draft &amp; auction</a></span>`:''}</div></div>
   ${seasonStoryHTML(y)}
-  <section><h2>Standings</h2>${divs.length>1?`<div class="tabs" role="group" aria-label="Standings view"><button type="button" data-sv="div" aria-pressed="true">By division</button><button type="button" data-sv="lg" aria-pressed="false">League</button></div>`:''}
-  <div id="stdiv" ${divs.length>1?'':'hidden'}>${divs.length>1?divisionStandings(y):''}</div><div id="stlg" ${divs.length>1?'hidden':''}>${standingsTable(y, rows)}</div></section>
+  ${(() => { const sv = [divs.length>1&&['div','By division'], confs.length>1&&['conf','By conference'], ['lg','League']].filter(Boolean), on = sv[0][0];
+    const cf = ['AFC','NFC'].map(c => [c, rows.filter(r => confOf(r.fid, y) === c)]).filter(([, r]) => r.length);
+    return `<section><h2>Standings</h2>${sv.length>1?`<div class="tabs" role="group" aria-label="Standings view">${sv.map(([k,t])=>`<button type="button" data-sv="${k}" aria-pressed="${k===on}">${t}</button>`).join('')}</div>`:''}
+  <div id="stdiv" ${on==='div'?'':'hidden'}>${divs.length>1?divisionStandings(y):''}</div><div id="stconf" ${on==='conf'?'':'hidden'}>${confs.length>1?cf.map(([c, r])=>`<h3>${c}</h3>${standingsTable(y, r)}`).join(''):''}</div><div id="stlg" ${on==='lg'?'':'hidden'}>${standingsTable(y, rows)}</div></section>`; })()}
   ${(brFor(y)||[]).filter(b=>b.rounds.length).map(b=>`<section>${bracketHTML(b,y)}</section>`).join('')}
   ${pl.length?`<section><h2>Fantasy Point Leaders</h2><div class="tabs" role="group" aria-label="Position">${['All',...posList].map((p,i)=>`<button type="button" data-pos="${p}" aria-pressed="${i===0}">${p}</button>`).join('')}</div><div id="leaders"></div>
    <p class="note">Pts counts a player's fantasy points once per week he was on an LNFFL roster. Players can be on more than one roster, so Starts and Lineup Pts add up every LNFFL lineup that started him.</p></section>`:`<section><p class="note">No player data for ${y}. This season's lineups were on NFL.com, which stopped serving league history in 2026, so only the scores imported to MFL survive.</p></section>`}
   ${powerHTML(y)}
   <section><h2>Weekly Results</h2><div class="tabs" role="group" aria-label="Week">${weeks.map((w,i)=>`<button type="button" data-wk="${w}" aria-pressed="${i===weeks.length-1}">Wk ${w}</button>`).join('')}</div><div id="weekres"></div></section>`;
 }
+function draftAfter() {
+  const bs = [...document.querySelectorAll('[data-dc]')];
+  bs.forEach(b => b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('[data-dcp]').forEach(d => { d.hidden = d.dataset.dcp !== b.dataset.dc; }); });
+}
 function seasonAfter(y) {
   y=+y;
-  const sv=[...document.querySelectorAll('[data-sv]')]; sv.forEach(b=>b.onclick=()=>{sv.forEach(x=>x.setAttribute('aria-pressed',x===b)); document.getElementById('stdiv').hidden=b.dataset.sv!=='div'; document.getElementById('stlg').hidden=b.dataset.sv!=='lg';});
+  const sv=[...document.querySelectorAll('[data-sv]')]; sv.forEach(b=>b.onclick=()=>{sv.forEach(x=>x.setAttribute('aria-pressed',x===b)); for (const k of ['div','conf','lg']) document.getElementById('st'+k).hidden=b.dataset.sv!==k;});
   const pl = Object.values(PBYYEAR[y]||{});
   const lead = document.getElementById('leaders');
   const drawL = pos => { if(!lead) return; const rows = pl.filter(a=>pos==='All'||P[a.pid]?.pos===pos);
@@ -913,21 +919,31 @@ function viewDraft(y) {
   const picks = DB.drafts[y]||[], auc = AUC[y]||[];
   const spts = pid => PSEAS[pid]?.[y] ? round1(PSEAS[pid][y].pts) : '';
   const pcell = pid => PSEAS[pid] ? plink(pid) : esc(pname(pid));
-  const byTeam = {}; for (const [f,pid,bid] of auc) { const o = byTeam[f] ||= {f, n:0, spend:0, top:null}; o.n++; o.spend+=bid; if(!o.top||bid>o.top[1]) o.top=[pid,bid]; }
-  return `<div><div class="yearbar">${DRAFT_YEARS.map(yy=>`<a href="#draft-${yy}" class="${yy===y?'on':''}">${yy}</a>`).join('')}</div><h1 style="margin-top:10px">${y} Draft &amp; Auction</h1>
-   <p class="sub">${[picks.length?picks.length+' draft picks':'', auc.length?auc.length+' auction wins':''].filter(Boolean).join(', ')}. Season Pts is what the player went on to score for LNFFL rosters that season.</p></div>
-  ${picks.length?`<section><h2>Draft</h2>${table([
+  /* each conference has had its own draft (since 2018) and auction (since 2017); a year with two conferences gets an
+     AFC / NFC switch. Overall restarts per conference where the conferences drafted separately (pick numbers repeat). */
+  const cfs = ['AFC','NFC'].filter(c => Object.keys(F).some(f => confOf(f, +y) === c)), split = cfs.length > 1;
+  const sepDraft = new Set(picks.map(p => p[0]+'.'+p[1])).size < picks.length;
+  const parts = split ? cfs : [null], inC = (c, f) => !c || confOf(f, +y) === c, wrap = (c, h) => split ? `<div data-dcp="${c}" ${c===cfs[0]?'':'hidden'}>${h}</div>` : h;
+  const draftT = c => { const all = picks.map((p,i)=>Object.assign([...p],{ov:i+1})), mine = all.filter(p => inC(c, p[2]));
+    if (sepDraft) mine.forEach((p,i)=>{p.ov=i+1;});
+    return table([
     {h:'Rd',v:r=>r[0]},{h:'Pick',v:r=>r[1]},{h:'Overall',v:r=>r.ov},{h:'Franchise',l:1,v:r=>fname(r[2],+y),f:r=>flink(r[2],+y)},
     {h:'Player',l:1,v:r=>pname(r[3]),f:r=>pcell(r[3])},{h:'Pos',l:1,v:r=>P[r[3]]?.pos||''},{h:'Season Pts',v:r=>spts(r[3])}
-  ], picks.map((p,i)=>Object.assign([...p],{ov:i+1})), {sort:2, dir:1})}</section>`:''}
-  ${redoHTML(y)}
-  ${auc.length?`<section><h2>Auction</h2><div class="grid2"><div>${table([
+  ], mine, {sort:2, dir:1}); };
+  const aucT = c => { const mine = auc.filter(a => inC(c, a[0])); const byTeam = {}; for (const [f,pid,bid] of mine) { const o = byTeam[f] ||= {f, n:0, spend:0, top:null}; o.n++; o.spend+=bid; if(!o.top||bid>o.top[1]) o.top=[pid,bid]; }
+    return `<div class="grid2"><div>${table([
     {h:'Player',l:1,v:r=>pname(r[1]),f:r=>pcell(r[1])},{h:'Pos',l:1,v:r=>P[r[1]]?.pos||''},{h:'Franchise',l:1,v:r=>fname(r[0],+y),f:r=>flink(r[0],+y)},
     {h:'Bid',v:r=>r[2],f:r=>money(r[2])},{h:'Season Pts',v:r=>spts(r[1])}
-  ], auc, {sort:3})}</div><div>${table([
+  ], mine, {sort:3})}</div><div>${table([
     {h:'Franchise',l:1,v:r=>fname(r.f,+y),f:r=>flink(r.f,+y)},{h:'Wins',v:r=>r.n},{h:'Spent',v:r=>r.spend,f:r=>money(r.spend)},
     {h:'Biggest Buy',l:1,v:r=>pname(r.top[0]),f:r=>`${pcell(r.top[0])} <span class="note">${money(r.top[1])}</span>`}
-  ], Object.values(byTeam), {sort:2})}</div></div></section>`:''}`;
+  ], Object.values(byTeam), {sort:2})}</div></div>`; };
+  return `<div><div class="yearbar">${DRAFT_YEARS.map(yy=>`<a href="#draft-${yy}" class="${yy===y?'on':''}">${yy}</a>`).join('')}</div><h1 style="margin-top:10px">${y} Draft &amp; Auction</h1>
+   <p class="sub">${[picks.length?picks.length+' draft picks':'', auc.length?auc.length+' auction wins':''].filter(Boolean).join(', ')}. Season Pts is what the player went on to score for LNFFL rosters that season.</p>
+   ${split && (picks.length || auc.length) ? `<div class="tabs" role="group" aria-label="Conference">${cfs.map((c,i)=>`<button type="button" data-dc="${c}" aria-pressed="${i===0}">${c}</button>`).join('')}</div>` : ''}</div>
+  ${picks.length?`<section><h2>Draft</h2>${parts.map(c => wrap(c, draftT(c))).join('')}</section>`:''}
+  ${redoHTML(y)}
+  ${auc.length?`<section><h2>Auction</h2>${parts.map(c => wrap(c, aucT(c))).join('')}</section>`:''}`;
 }
 const gameId = g => `${g.y}-${g.w}-${g.a}-${g.b}`;
 function viewGame(y, w, a, b) {
@@ -4095,7 +4111,7 @@ function routeParts(h) {
   else if (h==='compare') { html=viewCompare(); after=compareAfter; }
   else if (h==='draft-redo') html=viewDraftRedo();
   else if (h==='drafts') { html=viewDrafts(); after=draftsAfter; }
-  else if ((m=h.match(/^draft-(\d{4})$/))) html=viewDraft(m[1]);
+  else if ((m=h.match(/^draft-(\d{4})$/))) { html=viewDraft(m[1]); after=draftAfter; }
   else if ((m=h.match(/^betting(?:-([a-z]+))?$/))) html=viewBetting(m[1]||'outright');
   else if ((m=h.match(/^playoffs-brackets(?:-(\d{4}))?$/))) html=viewBrackets(m[1]);
   else if ((m=h.match(/^rb-([a-z0-9-]+)$/))) { const c = RB.cats.find(c => rbSlug(c) === m[1]); if (c) { RB_SCOPE = [c]; html=viewRecordBook(); after=recordBookAfter; } else html=notFound(); }
