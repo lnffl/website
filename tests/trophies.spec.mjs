@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openSite } from './helpers/site.mjs';
+
+const RED = 'rgb(213, 10, 10)', BLUE = 'rgb(1, 51, 105)', WHITE = 'rgb(255, 255, 255)';
+
+for (const scheme of ['light', 'dark']) test(`trophy room colours and icons by conference (${scheme})`, async () => {
+  const p = await openSite({ hash: 'trophies' });
+  try {
+    await p.emulateMedia({ colorScheme: scheme }); await p.waitForTimeout(100);
+    const r = await p.evaluate(() => {
+      const fidOf = a => a.closest('.cabcard').querySelector('h3 a').getAttribute('href').slice(6);
+      const yearOf = a => +a.getAttribute('href').slice(8);
+      const look = a => { const cs = getComputedStyle(a); return { bg: cs.backgroundColor, img: cs.backgroundImage, fg: getComputedStyle(a.querySelector('.ty')).color,
+        icon: a.querySelector('svg')?.getAttribute('class') || null, conf: confOf(fidOf(a), yearOf(a)) }; };
+      return { title: [...document.querySelectorAll('.trophy.title')].map(look), conf: [...document.querySelectorAll('.trophy.conf')].map(look),
+        div: [...document.querySelectorAll('.trophy.div')].map(look) };
+    });
+    assert.ok(r.title.length >= 16 && r.conf.length && r.div.length);
+    /* Larkybowls: silver, with the Lombardi-shaped icon */
+    assert.deepEqual([...new Set(r.title.map(t => t.icon))], ['lombardi']);
+    assert.ok(r.title.every(t => /gradient/.test(t.img)), 'silver gradient');
+    /* conference titles: AFC red, NFC blue, white text, the cup icon */
+    for (const t of r.conf) assert.deepEqual([t.bg, t.fg, t.icon], [t.conf === 'AFC' ? RED : BLUE, WHITE, 'cup'], JSON.stringify(t));
+    /* division titles: white with the conference colour for the writing, the cup icon */
+    for (const t of r.div) assert.deepEqual([t.bg, t.fg, t.icon], [WHITE, t.conf === 'AFC' ? RED : t.conf === 'NFC' ? BLUE : t.fg, 'cup'], JSON.stringify(t));
+    assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});

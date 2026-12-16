@@ -137,8 +137,12 @@ textarea.recap{width:100%;box-sizing:border-box;font:14px/1.5 ui-monospace,Menlo
 .trophy{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:46px;padding:4px 6px;border-radius:4px 4px 0 0;background:var(--head);color:var(--fg);font-family:var(--display);line-height:1.05}
 .trophy:hover{text-decoration:none;outline:2px solid var(--red)}
 .trophy .ty{font-weight:700;font-size:15px}.trophy .tn{font-size:11.5px;color:var(--muted);letter-spacing:.03em}
-.trophy.title{background:var(--gold);color:#1a1300}.trophy.title .tn{color:#4a3a00}.trophy.conf{background:var(--turf);color:#fff}.trophy.conf .tn{color:#d6e2f2}
-.cup{width:20px;height:20px;display:block}
+/* Larkybowl silver; conference titles in the AFC red and NFC blue; division titles white with the conference colour */
+.trophy.title{background:linear-gradient(160deg,#f4f5f6 0%,#c9cdd2 45%,#e6e8eb 70%,#a9aeb4 100%);color:#22262b;border:1px solid #9aa0a6}.trophy.title .tn{color:#454b52}
+.trophy.conf{background:#013369;color:#fff}.trophy.conf.afc{background:#d50a0a}.trophy.conf .tn{color:#e8edf5}
+.trophy.div{background:#fff;color:#22262b;border:1px solid #c9cdd2}.trophy.div .tn{color:#5b636b}.trophy.div.afc,.trophy.div.afc .tn{color:#d50a0a}.trophy.div.nfc,.trophy.div.nfc .tn{color:#013369}
+.trophy.div.afc{border-color:#d50a0a}.trophy.div.nfc{border-color:#013369}
+.cup,.lombardi{width:20px;height:20px;display:block}
 .tl{border-left:3px solid var(--red);margin-left:8px}
 .tli{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:6px 0 10px 12px;position:relative}
 .tli::before{content:"";position:absolute;left:-8px;top:12px;width:13px;height:13px;border-radius:50%;background:var(--mast);border:2px solid var(--panel)}
@@ -2393,6 +2397,8 @@ function viewLive(tab) {
 function liveAfter(tab) { if (tab === 'preview') previewAfter(); else if (tab === 'recap') recapAfter(); else if (tab === 'onthisday') onThisDayAfter(); else if (tab === 'sim') simulatorAfter(); }
 
 /* ================= TROPHY CABINET ================= */
+/* Larkybowl: a football poised on a tapering stand over a stepped base, the shape of the NFL's championship trophy */
+const LOMBARDI = '<svg viewBox="0 0 24 24" aria-hidden="true" class="lombardi"><ellipse cx="12" cy="5.6" rx="4.6" ry="2.7" transform="rotate(-38 12 5.6)" fill="currentColor"/><path d="M10.2 5.9l3.6-2.6" stroke="#fff" stroke-opacity=".55" stroke-width=".7" stroke-linecap="round"/><path d="M10.9 8.1h2.2l1.9 10.9H9z" fill="currentColor"/><path d="M7.5 19.2h9v1.4h-9zM6.5 21h11v1.6h-11z" fill="currentColor"/></svg>';
 const CUP = '<svg viewBox="0 0 24 24" aria-hidden="true" class="cup"><path d="M7 3h10v3h3v2a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V6h3V3zm10 5v2a2 2 0 0 0 1-2v0h-1zM6 8a2 2 0 0 0 1 2V8H6z" fill="currentColor"/></svg>';
 function trophiesOf(fid) {
   const t = []; for (const y of fyears(fid)) { const r = STAND[y]?.[fid]; if (!r || !r.hon) continue; const h = r.hon;
@@ -2405,7 +2411,7 @@ function trophiesOf(fid) {
 function cabinetHTML(fid, opts = {}) {
   const t = trophiesOf(fid); const wc = fyears(fid).filter(y => STAND[y]?.[fid]?.hon?.wc).length;
   if (!t.length && !wc) return opts.quiet ? '' : '<p class="note">The cabinet is empty so far.</p>';
-  const shelf = (k, label) => { const l = t.filter(x => x.k === k); return l.length ? `<div class="shelf"><div class="shelfh">${label} <b>${l.length}</b></div><div class="tro">${l.map(x => `<a class="trophy ${k}" href="#season-${x.y}" title="${esc(x.n)} ${x.y}">${k === 'title' || k === 'conf' ? CUP : ''}<span class="ty">${x.y}</span><span class="tn">${esc(k === 'title' ? x.n.replace('Larkybowl ', '') : k === 'conf' ? x.n.split(' ')[0] : k === 'div' ? x.n.replace(/^(AFC|NFC) /, '') : 'RS')}</span></a>`).join('')}</div></div>` : ''; };
+  const shelf = (k, label) => { const l = t.filter(x => x.k === k); return l.length ? `<div class="shelf"><div class="shelfh">${label} <b>${l.length}</b></div><div class="tro">${l.map(x => `<a class="trophy ${k} ${confOf(fid, x.y).toLowerCase()}" href="#season-${x.y}" title="${esc(x.n)} ${x.y}">${k === 'title' ? LOMBARDI : k === 'conf' || k === 'div' ? CUP : ''}<span class="ty">${x.y}</span><span class="tn">${esc(k === 'title' ? x.n.replace('Larkybowl ', '') : k === 'conf' ? x.n.split(' ')[0] : k === 'div' ? x.n.replace(/^(AFC|NFC) /, '') : 'RS')}</span></a>`).join('')}</div></div>` : ''; };
   return `<div class="cabinet">${shelf('title', 'Larkybowls')}${shelf('conf', 'Conference titles')}${shelf('div', 'Division titles')}${shelf('rs', 'Regular season titles')}${wc ? `<div class="shelf"><div class="shelfh">Wild cards <b>${wc}</b></div></div>` : ''}</div>`;
 }
 function viewTrophies() {
