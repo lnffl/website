@@ -318,7 +318,7 @@ const CHAMPS = YEARS.map(y => { const m=(BR[y]||[]).find(b=>b.main); return m &&
 /* ---------- honours ---------- */
 /* Larkybowl title; conference champion (AFC/NFC bracket winner, 2014 on); division champion (best record in the division,
    the better division record, then MFL's final standings order breaks ties); wild card (any other playoff team in a season with divisions); regular season
-   champion (best record in the league, MFL's final standings order breaks ties; points for only if MFL has no order). The regular season ones count once the regular season is over; a
+   champion (the AFC and NFC #1 seeds meet: better record, then head-to-head, then points for; the whole league before 2014). The regular season ones count once the regular season is over; a
    conference title or the Larkybowl counts as soon as that bracket has a winner. */
 const confOf = (fid, y) => { const c = F[fid]?.[y]?.conf || ''; return /^A|American/.test(c) ? 'AFC' : /^N|National/.test(c) ? 'NFC' : ''; };
 /* Rookie drafts (2015 on) with each pick numbered within its own draft: where the AFC and NFC drafted separately
@@ -334,11 +334,18 @@ const regDone = y => seasonDone(y) || (!(DB.schedule || []).some(s => s[0] === y
 const MFLRANK = {}, MFLDIV = {}; for (const [y, rows] of Object.entries(DB.mflStandings || {})) { MFLRANK[y] = {}; MFLDIV[y] = {}; rows.forEach((r, i) => { MFLRANK[y][r[0]] = i; MFLDIV[y][r[0]] = r[1]; }); }
 const mflRank = (y, fid) => MFLRANK[y]?.[fid] ?? 999;
 for (const y of YEARS) { if (!regDone(y)) continue; const rows = Object.values(STAND[y]).filter(r => r.games);
-  const pctK = r => (r.w + r.t / 2) / Math.max(1, r.games); const byRec = (a, b) => pctK(b) - pctK(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf;
+  const pctK = r => (r.w + r.t / 2) / Math.max(1, r.games);
   for (const r of rows) r.hon = {};
   for (const r of rows) if (r.champ) r.hon.title = 1;
   for (const br of BR[y] || []) if (br.conf && br.champion && STAND[y][br.champion]) STAND[y][br.champion].hon.conf = confOf(br.champion, y) || 1;
-  const best = rows.slice().sort(byRec)[0]; if (best) best.hon.rs = 1;
+  /* league rule: the AFC and NFC #1 seeds meet for the regular season title (the whole league before conferences):
+     better record, then head-to-head among the level teams (only if each played all the others), then points for */
+  const ones = rows.filter(r => r.seed === 1 && confOf(r.fid, y)), cand = ones.length === 2 ? ones : rows;
+  const top = cand.filter(r => Math.abs(pctK(r) - Math.max(...cand.map(pctK))) < 1e-9), ids = new Set(top.map(r => r.fid));
+  const meet = G.filter(g => g.y === y && g.t === 'R' && ids.has(g.a) && ids.has(g.b));
+  const h2hOn = top.length > 1 && top.every(r => top.every(o => o === r || meet.some(g => [g.a, g.b].includes(r.fid) && [g.a, g.b].includes(o.fid))));
+  const h2h = r => { let w = 0, n = 0; for (const g of meet) { const me = g.a === r.fid ? [g.pa, g.pb] : g.b === r.fid ? [g.pb, g.pa] : null; if (me) { n++; w += me[0] > me[1] ? 1 : me[0] === me[1] ? 0.5 : 0; } } return n ? w / n : 0; };
+  const best = top.sort((a, b) => (h2hOn ? h2h(b) - h2h(a) : 0) || b.pf - a.pf || mflRank(y, a.fid) - mflRank(y, b.fid))[0]; if (best) best.hon.rs = 1;
   const divs = {}; for (const r of rows) { const d = F[r.fid]?.[y]?.div; if (d) (divs[d] ||= []).push(r); }
   if (Object.keys(divs).length > 1) { const dpct = r => { const m = /^(\d+)-(\d+)-?(\d*)/.exec(MFLDIV[y]?.[r.fid] || ''); if (!m) return 0; const g = +m[1] + +m[2] + (+m[3] || 0); return g ? (+m[1] + (+m[3] || 0) / 2) / g : 0; };
     const byDiv = (a, b) => pctK(b) - pctK(a) || dpct(b) - dpct(a) || mflRank(y, a.fid) - mflRank(y, b.fid) || b.pf - a.pf; /* division ties go to the better division record first, as MFL does */
@@ -474,7 +481,7 @@ function viewSeasons() {
     return {y, n:s.length, c:CHAMPS.find(c=>c.y===y), rs:pick('rs')[0], conf:pick('conf'), div:pick('div'), top};
   }).reverse();
   const confCell = (r,c) => { const x = r.conf.find(q=>q.hon.conf===c); return x?flink(x.fid,r.y):''; };
-  return `<div><h1>Seasons</h1><p class="sub">Every season's honours. Division champions have the best record in their division, with ties broken by MFL's final standings. Regular season champions have the best record in the league, with ties broken the same way.</p></div>
+  return `<div><h1>Seasons</h1><p class="sub">Every season's honours. Division champions have the best record in their division, with ties broken by MFL's final standings. The regular season title goes to the better of the AFC and NFC #1 seeds: better record, then head-to-head, then points for (before 2014, the best record in the league, the same way).</p></div>
   <section><h2>Honours Roll</h2><p class="note"><a href="#larkybowls">Larkybowl winners: every player with a ring →</a></p>${table([
     {h:'Year',v:r=>String(r.y),f:r=>`<a href="#season-${r.y}">${r.y}</a>`},{h:'Teams',v:r=>r.n},
     {h:'Larkybowl',l:1,v:r=>r.c?fname(r.c.fid,r.y):'',f:r=>r.c?flink(r.c.fid,r.y):(r.y===CUR?'<span class="note">In progress</span>':'')},
