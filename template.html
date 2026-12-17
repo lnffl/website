@@ -2457,18 +2457,19 @@ function viewRecap() {
   const wks = [...new Set(G.filter(g => g.y === RECAP_Y).map(g => g.w))].sort((a, b) => a - b);
   if (!wks.includes(RECAP_W)) RECAP_W = wks[wks.length - 1];
   const d = recapData(RECAP_Y, RECAP_W);
-  return `<section><h2>Weekly Recap</h2><p class="note">A write-up of any week, ready to paste into the group chat.</p>
+  const adm = typeof onIsAdmin === 'function' && onIsAdmin();
+  return `<section><h2>Weekly Recap</h2>${adm ? '<p class="note">A write-up of any week, ready to paste into the group chat.</p>' : ''}
   <div class="ctrl"><label>Season <select id="rcy">${ys.map(y => `<option ${y === RECAP_Y ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
   <label>Week <select id="rcw">${wks.map(w => `<option value="${w}" ${w === RECAP_W ? 'selected' : ''}>${w}${G.some(g => g.y === RECAP_Y && g.w === w && g.t === 'P') ? ' (playoffs)' : ''}</option>`).join('')}</select></label>
-  <button type="button" class="tbtn" id="rccopy">Copy recap</button></div>
-  <textarea id="recaptext" class="recap" readonly rows="18">${esc(recapText(d))}</textarea></section>
+  ${adm ? '<button type="button" class="tbtn" id="rccopy">Copy recap</button>' : ''}</div>
+  ${adm ? `<textarea id="recaptext" class="recap" readonly rows="18">${esc(recapText(d))}</textarea>` : ''}</section>
   <div class="grid2"><section><h2>Scores</h2>${table([{ h: 'Franchise', l: 1, v: x => fname(x[0], RECAP_Y), f: x => flink(x[0], RECAP_Y) }, { h: 'Pts', v: x => x[1] }, { h: 'Result', l: 1, v: x => { const s = side(x[2], x[0]); return res(s.pf, s.pa); }, f: x => { const s = side(x[2], x[0]); const r = res(s.pf, s.pa); return `<span class="r${r}">${r}</span> <a href="#game-${gameId(x[2])}">box</a>`; } }, { h: 'Bench Pts Lost', v: x => { const o = DB.optimal[`${RECAP_Y}-${RECAP_W}-${x[0]}`]; return o ? round1(o - x[1]) : ''; }, tip: 'Best possible lineup minus actual' }], d.sc, { sort: 1 })}</section>
   <section><h2>Top Players</h2>${d.tops.length ? table([{ h: 'Player', l: 1, v: r => pname(r.pid), f: r => plink(r.pid) }, { h: 'Pos', l: 1, v: r => posLabel(P[r.pid]?.pos) }, { h: 'Franchise', l: 1, v: r => fname(r.fid, RECAP_Y), f: r => flink(r.fid, RECAP_Y) }, { h: 'Pts', v: r => r.pts }], d.tops, { sort: 3, limit: 15 }) : '<p class="note">No lineups on file for this week.</p>'}</section></div>`;
 }
 function recapAfter() {
   document.getElementById('rcy').onchange = e => { RECAP_Y = +e.target.value; RECAP_W = 99; route(); };
   document.getElementById('rcw').onchange = e => { RECAP_W = +e.target.value; route(); };
-  document.getElementById('rccopy').onclick = e => copyText(document.getElementById('recaptext').value, e.target);
+  const c = document.getElementById('rccopy'); if (c) c.onclick = e => copyText(document.getElementById('recaptext').value, e.target);
 }
 
 /* ================= LIVE: ON THIS DAY ================= */
@@ -3409,11 +3410,12 @@ function viewBetting(tab) {
   return head + body + `<section>${how}</section>`;
 }
 
-/* ================= LIVE: IMPORTANT DATES (data/dates.json, edited each season) ================= */
+/* ================= LIVE: IMPORTANT DATES (edited on the Admin page and kept in settings.dates; data/dates.json until then) ================= */
+let DATES_SAVED = null;
 if (!LIVE_TABS.some(t => t[0] === 'dates')) LIVE_TABS.push(['dates', 'Important Dates']);
 const nflSunday = (y, w) => { const d = new Date(Date.UTC(y, 8, 1)); const ld = 1 + (8 - d.getUTCDay()) % 7; return new Date(Date.UTC(y, 8, ld + 6 + 7 * (w - 1))); }; /* NFL week w: first Sunday after Labor Day + 7(w-1) */
 function viewDates() {
-  const D = DB.dates || { items: [] }; const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const D = DATES_SAVED || DB.dates || { items: [] }; const today = new Date(); today.setUTCHours(0, 0, 0, 0);
   const items = (D.items || []).map(x => ({ ...x, d: x.date ? new Date(x.date + 'T00:00:00Z') : null })).sort((a, b) => (a.d ? a.d : 8.64e15) - (b.d ? b.d : 8.64e15));
   const next = items.find(x => x.d && x.d >= today);
   const fd = d => d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'TBC';
@@ -3699,7 +3701,7 @@ function viewPreview() {
   <p class="note">Every game this week by the numbers. Win chances, expected scores and the odds line use the same model as the <a href="#betting-week">Odds</a> page: ${PV.y} scoring (pulled a little towards the league average), recent form and each team's best projected lineup from MFL's projections and the injury report${pulled ? ` (as of ${pulled})` : ''}. The bold figure in each row is the better of the two, and the write-up on each game is put together from the same numbers.</p></section>
   <div class="pvgrid">${PV.games.map(pvCard).join('')}</div>
   ${PV.playoff && typeof lbLiveHTML === 'function' ? lbLiveHTML() : ''}
-  <section><h2>For the Group Chat</h2><div class="ctrl"><button type="button" class="tbtn" id="pvcopy">Copy preview</button></div><textarea id="pvtext" class="recap" readonly rows="16">${esc(previewText())}</textarea></section>`;
+  ${typeof onIsAdmin === 'function' && onIsAdmin() ? `<section><h2>For the Group Chat</h2><div class="ctrl"><button type="button" class="tbtn" id="pvcopy">Copy preview</button></div><textarea id="pvtext" class="recap" readonly rows="16">${esc(previewText())}</textarea></section>` : ''}`;
 }
 function previewAfter() { const b = document.getElementById('pvcopy'); if (b) b.onclick = e => { const ta = document.getElementById('pvtext'); try { navigator.clipboard.writeText(ta.value).then(() => { e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy preview', 1800); }, () => { ta.select(); document.execCommand('copy'); }); } catch { ta.select(); try { document.execCommand('copy'); } catch {} } }; }
 
@@ -4046,13 +4048,18 @@ async function brandLoad() {
   if (!error) brandSet(data?.value);
 }
 
+async function datesLoad() {
+  const { data, error } = await ON.sb.from('settings').select('value').eq('key', 'dates').maybeSingle();
+  if (error || !Array.isArray(data?.value?.items)) return;
+  DATES_SAVED = data.value; if (location.hash === '#live-dates') onRerender();
+}
 async function onInit() {
   if (ON.started) return; ON.started = true;
   const cfg = onCfg();
   brandApply();
   if (!cfg || !window.supabase?.createClient) { ON.ready = true; ON.readyDone(); await lwLoad(); onHeader(); return; }
   ON.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
-  brandLoad();
+  brandLoad(); datesLoad();
   const { data } = await ON.sb.auth.getSession();
   ON.user = data?.session?.user || null;
   await onLoadMember();
@@ -4159,6 +4166,8 @@ async function admLoad() {
   ADM.hof = Object.fromEntries((h.data || []).map(r => [String(r.class), r.closes_at]));
   ADM.lwFrom = (st.data || []).find(r => r.key === 'lineup_watch_public_from')?.value || null;
   if (!st.error) brandSet((st.data || []).find(r => r.key === 'branding')?.value);
+  const dv = (st.data || []).find(r => r.key === 'dates')?.value;
+  ADM.dates = (Array.isArray(dv?.items) ? dv.items : DB.dates?.items || []).map(x => ({ date: x.date || null, event: x.event || '', note: x.note || '' }));
   ADM.loaded = true;
 }
 const admMsg = k => `<p class="note" id="adm-${k}-msg" role="status">${esc(ADM.msg[k] || '')}</p>`;
@@ -4183,6 +4192,9 @@ function viewAdmin() {
   <div class="ctrl"><button type="button" data-adm="lwnow">Make public now</button> <label>Admin only until <input type="date" id="adm-lwdate" value="${admDay(lwPublic ? '' : ADM.lwFrom)}"></label> <button type="button" data-adm="lwuntil">Save</button></div>${admMsg('lw')}
   <h3>Next week's lineups</h3><p class="note">Paste the output of tools/push_lineups.js (run in your logged-in MFL tab).</p>
   <form data-adm="lineups"><textarea rows="4" style="width:100%" required></textarea><button type="submit">Save lineups</button></form>${admMsg('lineups')}</section>
+  <section id="adm-dates"><h2>Important Dates</h2><p class="note">Shown on <a href="#live-dates">Important Dates</a>. Leave the date blank for TBC. Changes show for everyone once saved.</p>
+  <div class="tw"><table><thead><tr><th class="ns l">Date</th><th class="ns l">Event</th><th class="ns l">Details</th><th class="ns"></th></tr></thead><tbody>${ADM.dates.map((x, i) => `<tr><td class="l"><input type="date" data-dt="date" value="${esc(x.date || '')}"></td><td class="l"><input data-dt="event" value="${esc(x.event)}" style="width:100%"></td><td class="l"><input data-dt="note" value="${esc(x.note)}" style="width:100%"></td><td><button type="button" data-adm="dateremove" data-i="${i}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="ctrl"><button type="button" data-adm="dateadd">Add date</button> <button type="button" data-adm="datesave">Save dates</button></div>${admMsg('dates')}</section>
   ${admCap()}
   <section id="adm-brand"><h2>Logo and Favicon</h2><p class="note">PNG, JPG or WebP, up to 1 MB. Logo: transparent background, about 512 pixels tall; it shows in the header, left of the title. Favicon: square, 512 × 512; it shows in browser tabs and bookmarks.</p>
   ${['logo', 'favicon'].map(img => `<div class="ctrl"><b>${img === 'logo' ? 'Logo' : 'Favicon'}</b> ${BRAND.v[img] ? `<img class="admthumb" src="${esc(brandUrl(img))}" alt="">` : '<span class="note">None yet</span>'}
@@ -4309,6 +4321,18 @@ async function admClick(b) {
     ADM.msg.lw = error ? `Not saved: ${error.message}` : k === 'lwnow' ? 'Lineup Watch is public.' : `Lineup Watch is admin only until ${day}.`;
     lwReset(); await lwLoad();
     return admRefresh();
+  }
+  if (k === 'dateadd' || k === 'dateremove' || k === 'datesave') {
+    ADM.dates = [...document.querySelectorAll('#adm-dates tbody tr')].map(tr => { const v = n => tr.querySelector(`[data-dt="${n}"]`).value.trim(); return { date: v('date') || null, event: v('event'), note: v('note') }; });
+    if (k === 'dateadd') { ADM.dates.push({ date: null, event: '', note: '' }); return onRerender(); }
+    if (k === 'dateremove') { ADM.dates.splice(+b.dataset.i, 1); return onRerender(); }
+    const items = ADM.dates.filter(x => x.date || x.event || x.note);
+    if (items.some(x => !x.event)) return admSay('dates', 'Each date needs an event.');
+    const now = new Date(), value = { season: CUR, updated: `${now.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][now.getMonth()]} ${now.getFullYear()}`, items };
+    const { error } = await ON.sb.from('settings').upsert({ key: 'dates', value }, { onConflict: 'key' });
+    if (error) return admSay('dates', `Not saved: ${error.message}`);
+    DATES_SAVED = value; ADM.dates = items;
+    ADM.msg.dates = `Important Dates saved: ${items.length} dates.`; return onRerender();
   }
   if (k === 'brandup' || k === 'brandrm') return admBrand(k, b.dataset.img);
   if (k === 'capcharge' || k === 'capwaive') {

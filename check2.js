@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     await p.screenshot({path: `nf-${h}.png`, fullPage: false});
   }
   await p.evaluate(()=>location.hash='live-recap'); await p.waitForTimeout(300);
-  console.log(await p.evaluate(()=>document.getElementById('recaptext').value));
+  console.log(await p.evaluate(()=>document.getElementById('recaptext')?.value ?? 'recap text: admin only'));
   await p.evaluate(()=>location.hash='compare'); await p.waitForTimeout(300);
   await p.selectOption('#cmy','2025'); await p.waitForTimeout(200);
   await p.evaluate(()=>document.querySelector('[data-cm="c"]').click()); await p.waitForTimeout(300);
