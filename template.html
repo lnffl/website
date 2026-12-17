@@ -317,8 +317,8 @@ const CHAMPS = YEARS.map(y => { const m=(BR[y]||[]).find(b=>b.main); return m &&
 
 /* ---------- honours ---------- */
 /* Larkybowl title; conference champion (AFC/NFC bracket winner, 2014 on); division champion (best record in the division,
-   points for breaks ties); wild card (any other playoff team in a season with divisions); regular season champion (best
-   record in the league, points for breaks ties). The regular season ones count once the regular season is over; a
+   the better division record, then MFL's final standings order breaks ties); wild card (any other playoff team in a season with divisions); regular season
+   champion (best record in the league, MFL's final standings order breaks ties; points for only if MFL has no order). The regular season ones count once the regular season is over; a
    conference title or the Larkybowl counts as soon as that bracket has a winner. */
 const confOf = (fid, y) => { const c = F[fid]?.[y]?.conf || ''; return /^A|American/.test(c) ? 'AFC' : /^N|National/.test(c) ? 'NFC' : ''; };
 /* Rookie drafts (2015 on) with each pick numbered within its own draft: where the AFC and NFC drafted separately
@@ -474,7 +474,7 @@ function viewSeasons() {
     return {y, n:s.length, c:CHAMPS.find(c=>c.y===y), rs:pick('rs')[0], conf:pick('conf'), div:pick('div'), top};
   }).reverse();
   const confCell = (r,c) => { const x = r.conf.find(q=>q.hon.conf===c); return x?flink(x.fid,r.y):''; };
-  return `<div><h1>Seasons</h1><p class="sub">Every season's honours. Division champions have the best record in their division, with ties broken by MFL's final standings. Regular season champions have the best record in the league.</p></div>
+  return `<div><h1>Seasons</h1><p class="sub">Every season's honours. Division champions have the best record in their division, with ties broken by MFL's final standings. Regular season champions have the best record in the league, with ties broken the same way.</p></div>
   <section><h2>Honours Roll</h2><p class="note"><a href="#larkybowls">Larkybowl winners: every player with a ring →</a></p>${table([
     {h:'Year',v:r=>String(r.y),f:r=>`<a href="#season-${r.y}">${r.y}</a>`},{h:'Teams',v:r=>r.n},
     {h:'Larkybowl',l:1,v:r=>r.c?fname(r.c.fid,r.y):'',f:r=>r.c?flink(r.c.fid,r.y):(r.y===CUR?'<span class="note">In progress</span>':'')},
