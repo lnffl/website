@@ -2924,10 +2924,60 @@ function viewPicture() {
     <div class="grid2" style="margin-top:14px"><div><div class="divh">${SCHED.length ? 'If the season ended today' : 'Wild card round'}</div><div class="mgrid pmatch"><div class="game"><div><span><small>1</small>${tslink(order[0], CUR)}</span><span>Bye</span></div></div>${m(2, 7)}${m(3, 6)}${m(4, 5)}</div>
       </div><div><div class="divh">In the hunt</div><div class="tw"><table><thead><tr><th class="ns l">Franchise</th><th class="ns">W-L-T</th><th class="ns" title="Games behind the 7th seed">GB</th><th class="ns">SOV</th><th class="ns">SOS</th><th class="ns">Odds</th></tr></thead><tbody>${hunt.map(f => `<tr><td class="l">${tslink(f, CUR)}${tag(f)}</td><td>${rec(PIC.S[f])}</td><td>${gb(f) <= 0 ? '–' : gb(f).toFixed(1).replace('.0', '')}</td><td>${p3(PIC.SOV(f))}</td><td>${p3(PIC.SOS(f))}</td><td>${od[f] ? pctS(od[f].po) : ''}</td></tr>`).join('')}</tbody></table></div></div></div></section>`; };
   return `<section><h2>${CUR} Playoff Picture</h2><p class="note">${SCHED.length ? `Where every team would be seeded if the regular season ended today, after week ${LASTW} of ${LASTREG}.` : `The regular season is over: these are the final seeds under the league's tiebreakers, and the playoff field.`} Seven teams per conference go through: the four division winners take seeds 1–4, and the next three take the wild cards. Ties are broken with the league's current tiebreakers:</p>
-  <ul class="note tbl"><li>Teams are ordered by overall win %, then ties are broken in order.</li><li><b>Within a division:</b> head-to-head, division record, record in common games (at least 4), conference record, strength of victory, strength of schedule, points scored.</li><li><b>Wild cards:</b> only the top club from each division can be compared. Then head-to-head (a sweep when three or more are tied), division record (only when the tied clubs share a division), conference record, record in common games (at least 4), strength of victory, strength of schedule, points scored.</li><li>MFL's own standings order stands in for the coin flip.</li></ul>
+  <ul class="note tbl"><li>Teams are ordered by overall win %, then ties are broken in order.</li><li><b>Within a division:</b> head-to-head, division record, record in common games (at least 4), conference record, strength of victory, strength of schedule, points scored.</li><li><b>Wild cards:</b> only the top club from each division can be compared. Then head-to-head (a sweep when three or more are tied), division record (only when the tied clubs share a division), conference record, record in common games (at least 4), strength of victory, strength of schedule, points scored.</li><li>MFL's own standings order stands in for the coin flip.</li><li><b>Draft order:</b> lowest strength of schedule picks first; still level, the team that would lose the division or conference tiebreakers above picks first. In round 2 tied teams rotate: two swap places, and in bigger ties the team that picked first in round 1 drops to the bottom.</li></ul>
   <p class="note legend">${Object.values(FLAG).map(([k, t]) => `<span><span class="pflag f${k}">${k}</span> ${t}</span>`).join('')}</p>
   <p class="note">A team is only marked clinched or eliminated once no combination of the remaining results could change it. Playoff odds come from the simulator.</p></section>
-  ${conf('AFC')}${conf('NFC')}`;
+  ${conf('AFC')}${conf('NFC')}${draftHTML('AFC')}${draftHTML('NFC')}`;
+}
+
+/* ================= LIVE: NEXT YEAR'S ROOKIE DRAFT ORDER (one draft per conference) =================
+   The NFL way within each conference: teams that missed the playoffs pick first, worst record first; playoff teams
+   pick in the order they go out (wild card round, divisional round, conference final), the conference champion last,
+   and the teams still alive are listed by record until they go out. Level records: lowest strength of schedule
+   picks first, then the team that would lose the division or conference tiebreakers (its place in the Playoff
+   Picture order). Round 2 rotates tied teams. Pick owners from MFL's future draft picks (data/picks.json). */
+function draftOrder(c) {
+  const { cl, order } = PIC.out[c], y = CUR;
+  const br = (BR[y] || []).find(b => b.conf && b.rounds.some(r => r.games.some(g => g.h && confOf(g.h.f, y) === c)));
+  const inBr = new Set(), outAt = {}, last = br ? br.rounds.length - 1 : -1;
+  if (br) br.rounds.forEach((r, i) => r.games.forEach(g => { for (const x of [g.h, g.a]) if (x) inBr.add(x.f); if (g.h?.win && g.a) outAt[g.a.f] = i; if (g.a?.win && g.h) outAt[g.h.f] = i; }));
+  const champ = br?.champion || null;
+  const po = new Set(inBr.size ? inBr : order.slice(0, 7));
+  const seed = f => order.indexOf(f) + 1, stage = f => po.has(f) ? (outAt[f] ?? 9) : -1;
+  const key = f => [stage(f), PIC.P(f), PIC.SOS(f), -order.indexOf(f)];
+  const cmp = (a, b) => { const x = key(a), z = key(b); for (let i = 0; i < 4; i++) if (Math.abs(x[i] - z[i]) > 1e-9) return x[i] - z[i]; return 0; };
+  const r1 = cl.slice().sort(cmp);
+  const rec = f => { const s = PIC.S[f]; return `${s.w}-${s.l}${s.t ? '-' + s.t : ''}`; };
+  const grpKey = f => stage(f) + '|' + rec(f);
+  const r2 = [], notes = [];
+  for (let i = 0; i < r1.length;) { let j = i; while (j < r1.length && grpKey(r1[j]) === grpKey(r1[i])) j++;
+    const g = r1.slice(i, j); r2.push(...(g.length > 1 ? [...g.slice(1), g[0]] : g));
+    if (g.length > 1) { let n = `Tied at ${rec(g[0])}: strength of schedule ${g.map(f => `${fname(f, y)} ${p3(PIC.SOS(f))}`).join(', ')}`;
+      for (let k = 1; k < g.length; k++) if (Math.abs(PIC.SOS(g[k]) - PIC.SOS(g[k - 1])) < 1e-9)
+        n += `. ${fname(g[k - 1], y)} and ${fname(g[k], y)} level on schedule: ${fname(g[k - 1], y)} would lose the ${PIC.div(g[k]) === PIC.div(g[k - 1]) ? 'division' : 'conference'} tiebreakers, so picks first`;
+      notes.push(n); }
+    i = j; }
+  const own = {}; for (const [o, yr, rd, orig] of DB.picks?.picks || []) if (yr === y + 1) own[orig + '|' + rd] = o;
+  const status = f => !po.has(f) ? '' : f === champ ? `<span class="chip gold">${c} champion</span>`
+    : outAt[f] != null ? `<span class="chip">Lost ${['wild card round', 'divisional round', 'conference final'][outAt[f]] || 'round ' + (outAt[f] + 1)} · #${seed(f)}</span>`
+    : `<span class="chip">${inBr.size ? 'Still alive' : 'Playoff place'} · #${seed(f)}</span>`;
+  return { r1, r2, notes, own, nonPO: cl.length - po.size, status, rec, hasOwners: Object.keys(own).length > 0, last };
+}
+function draftHTML(c) {
+  const d = draftOrder(c), y = CUR;
+  const tbl = (rd, list) => `<div class="tw"><table><thead><tr><th class="ns">Pick</th><th class="ns l">Team</th>${d.hasOwners ? '<th class="ns l">Pick owned by</th>' : '<th class="ns"></th>'}<th class="ns">W-L</th><th class="ns" title="Strength of schedule: combined win % of every opponent">SOS</th><th class="ns l"></th></tr></thead><tbody>${list.map((f, i) => {
+    const o = d.own[f + '|' + rd] || '';
+    return `<tr data-fid="${f}" data-owner="${o}" class="${i === d.nonPO - 1 ? 'cut' : ''}"><td>${rd}.${String(i + 1).padStart(2, '0')}</td><td class="l">${tslink(f, y)}</td><td class="l">${!d.hasOwners ? '' : o && o !== f ? `<b>${tslink(o, y)}</b>` : '<span class="note">Own pick</span>'}</td><td>${d.rec(f)}</td><td>${p3(PIC.SOS(f))}</td><td class="l">${d.status(f)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const held = {}; if (d.hasOwners) for (const [rd, list] of [[1, d.r1], [2, d.r2]]) list.forEach((f, i) => { const o = d.own[f + '|' + rd]; if (o) (held[o] ||= { 1: [], 2: [] })[rd].push(i + 1); });
+  const multi = Object.entries(held).filter(([, h]) => h[1].length + h[2].length > 2).sort((a, b) => (b[1][1].length + b[1][2].length) - (a[1][1].length + a[1][2].length) || Math.min(...a[1][1], 99) - Math.min(...b[1][1], 99));
+  const none = d.hasOwners ? PIC.out[c].cl.filter(f => !held[f]) : [];
+  return `<section id="draft-${c.toLowerCase()}"><h2>${c} ${y + 1} Rookie Draft Order</h2>
+  <p class="note">Each conference has its own draft. The ${d.nonPO} teams that missed the playoffs pick 1–${d.nonPO}, worst record first; the playoff teams pick in the order they go out (wild card round, then divisional round, then the conference final), with the ${c} champion last. Teams still alive are listed by record until they go out. Level records: lowest strength of schedule (SOS) picks first. The red line is the playoff cut. It updates with every result${d.hasOwners ? ', and pick owners with every trade on MFL' : ''}.</p>
+  <div class="grid2"><div><div class="divh">Round 1</div>${tbl(1, d.r1)}</div><div><div class="divh">Round 2</div>${tbl(2, d.r2)}</div></div>
+  ${d.notes.length ? `<ul class="note tbl">${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+  ${multi.length ? `<p class="note"><b>Extra picks:</b> ${multi.map(([o, h]) => `${esc(fname(o, y))} (${[h[1].length ? 'round 1: ' + h[1].join(', ') : '', h[2].length ? 'round 2: ' + h[2].join(', ') : ''].filter(Boolean).join('; ')})`).join(' · ')}</p>` : ''}
+  ${none.length ? `<p class="note"><b>No ${y + 1} picks:</b> ${none.map(f => esc(fname(f, y))).join(', ')}.</p>` : ''}
+  ${d.hasOwners ? `<p class="note">Pick owners from MFL's future draft picks, ${new Date(DB.picks.asof).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>` : ''}</section>`;
 }
 
 /* ================= LIVE: LINEUP WATCH ================= */

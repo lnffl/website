@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pullLeague, pullInjuries, isWeekFinal, latestScoredWeek } from '../tools/pull.mjs';
+import { pullLeague, pullInjuries, pullPicks, isWeekFinal, latestScoredWeek } from '../tools/pull.mjs';
 
 const noSleep = async () => {};
 /* a fake MFL: answers by TYPE (and W) from a table, records the queries asked */
@@ -116,4 +116,15 @@ test('lineupsOnlyNeeded is true while the last scored week is unfinished', async
 test('an MFL error message sent as a normal reply stops the pull instead of blanking that week', async () => {
   const { fetchImpl } = fakeMfl({ league: LEAGUE, 'weeklyResults:1': { error: { $t: 'Database temporarily unavailable' } }, weeklyResults: { weeklyResults: {} } });
   await assert.rejects(pullLeague({ fetchImpl, sleep: noSleep }), /MFL error.*Database temporarily unavailable/);
+});
+
+test('pullPicks lists every future draft pick as [owner, year, round, original team]', async () => {
+  const { fetchImpl, asked } = fakeMfl({ futureDraftPicks: { futureDraftPicks: { franchise: [
+    { id: '0001', futureDraftPick: [{ round: '2', year: '2027', originalPickFor: '0001' }, { originalPickFor: '0032', year: '2028', round: '2' }] },
+    { id: '0002', futureDraftPick: { originalPickFor: '0007', year: '2027', round: '1' } },
+    { id: '0003' }] } } });
+  const out = await pullPicks({ year: 2026, league: 66918, fetchImpl, sleep: noSleep });
+  assert.deepEqual(out.picks, [['0001', 2027, 2, '0001'], ['0001', 2028, 2, '0032'], ['0002', 2027, 1, '0007']]);
+  assert.match(out.asof, /^\d{4}-\d\d-\d\dT/);
+  assert.equal(asked[0].L, '66918');
 });

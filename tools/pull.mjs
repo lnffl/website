@@ -77,6 +77,15 @@ export async function pullLeague({ year = YEAR, league = LEAGUE, fetchImpl, slee
   return { year, pulled: new Date().toISOString(), league: leagueOut, weeks, draft, brackets, standings, tx, players, proj, rosters };
 }
 
+/* who owns every future draft pick (trades included), from MFL's public export: [owner, year, round, original team] */
+export async function pullPicks({ year = YEAR, league = LEAGUE, fetchImpl, sleep, host } = {}) {
+  const get = getter({ year, league, fetchImpl, sleep, host });
+  const picks = [];
+  for (const f of arr(((await get('TYPE=futureDraftPicks')).futureDraftPicks || {}).franchise))
+    for (const p of arr(f.futureDraftPick)) picks.push([f.id, +p.year, +p.round, p.originalPickFor]);
+  return { asof: new Date().toISOString(), picks };
+}
+
 export async function pullInjuries({ year = YEAR, fetchImpl, sleep, host } = {}) {
   const get = getter({ year, league: null, fetchImpl, sleep, host, gap: 400 });
   const pack = inj => Object.fromEntries(arr(inj?.injury).map(x => [x.id, [x.status, x.details || '']]));
@@ -126,6 +135,8 @@ async function main() {
   const lineupsOnly = await lineupsOnlyNeeded({ latest: lw, endWeek: +league.league.endWeek });
   writeFileSync(join(out, `lnffl_${YEAR}.json`), JSON.stringify(league));
   writeFileSync(join(out, `lnffl_injuries_${YEAR}.json`), JSON.stringify(inj));
+  /* the draft order's pick owners: a failure here keeps the last good list (data/picks.json) rather than stopping the update */
+  try { writeFileSync('data/picks.json', JSON.stringify(await pullPicks())); } catch (e) { console.error('future draft picks not updated: ' + e.message); }
   console.log(JSON.stringify({ lineupsOnly, latestScoredWeek: lw, nextWeek: league.proj?.w ?? null }));
 }
 

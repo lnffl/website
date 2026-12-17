@@ -1,5 +1,5 @@
 import json, os, subprocess, shutil
-EXTRA = {'oddsHist': 'data/odds_history.json', 'dates': 'data/dates.json', 'rulebook': 'data/rulebook.json', 'cap': 'data/cap.json'}
+EXTRA = {'oddsHist': 'data/odds_history.json', 'dates': 'data/dates.json', 'rulebook': 'data/rulebook.json', 'cap': 'data/cap.json', 'picks': 'data/picks.json'}
 
 
 def online():
