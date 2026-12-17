@@ -2305,6 +2305,13 @@ function factBookAfter() { document.querySelectorAll('[data-fspan]').forEach(b =
 /* ================= SHARED FOR NEW PAGES ================= */
 const LASTW = Math.max(0, ...G.filter(g => g.y === CUR).map(g => g.w));
 const LASTREG = DB.seasons[CUR]?.settings?.lastReg || 13;
+/* where the season has got to: "week 9 of 13" in the regular season, then the playoff round by name */
+function liveWhen() {
+  if (LASTW <= LASTREG) return `Updated to week ${LASTW} of ${LASTREG} in the regular season.`;
+  const names = ['wild card round', 'divisional round', 'conference finals'];
+  for (const b of BR[CUR] || []) { const i = b.rounds.findIndex(r => r.week === LASTW); if (i >= 0) return `Updated to week ${LASTW}: ${b.main ? esc(b.title) : 'the ' + (names[i] || 'playoffs')}.`; }
+  return `Updated to week ${LASTW}: the playoffs.`;
+}
 const regWeeks = y => { const w = Math.max(0, ...G.filter(g => g.y === y && g.t === 'R').map(g => g.w)); return seasonDone(y) || !DB.seasons[y]?.settings?.lastReg ? w : DB.seasons[y].settings.lastReg; };
 const SCHED = (DB.schedule || []).filter(s => s[0] === CUR).map(([y, w, a, b]) => ({ y, w, a, b }));
 const posLabel = p => p === 'PK' ? 'K' : p === 'Def' ? 'DEF' : (p || '');
@@ -2489,7 +2496,7 @@ const LIVE_TABS = [['picture', 'Playoff Picture'], ['preview', 'Matchup Preview'
 function viewLive(tab) {
   if (tab === 'watch' && !lwVisible()) return notFound();
   const body = tab === 'preview' ? viewPreview() : tab === 'dates' ? viewDates() : tab === 'recap' ? viewRecap() : tab === 'onthisday' ? viewOnThisDay() : tab === 'sim' ? viewSimulator() : tab === 'watch' ? viewWatch() : viewPicture();
-  return `<div><h1>${CUR} Live</h1><p class="sub">Updated to week ${LASTW} of ${LASTREG} in the regular season.</p></div><section>${tabLinks('live', LIVE_TABS.filter(([k]) => k !== 'watch' || lwVisible()), tab)}</section>${body}`;
+  return `<div><h1>${CUR} Live</h1><p class="sub">${liveWhen()}</p></div><section>${tabLinks('live', LIVE_TABS.filter(([k]) => k !== 'watch' || lwVisible()), tab)}</section>${body}`;
 }
 function liveAfter(tab) { if (tab === 'preview') previewAfter(); else if (tab === 'recap') recapAfter(); else if (tab === 'onthisday') onThisDayAfter(); else if (tab === 'sim') simulatorAfter(); }
 
