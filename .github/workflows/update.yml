@@ -74,6 +74,7 @@ jobs:
       - name: Pull from MFL
         id: pull
         run: |
+          set -o pipefail   # a failed pull must fail this step, not slip through tee
           node tools/pull.mjs --out data/pull | tee pull.out
           echo "lineups_only=$(tail -n 1 pull.out | node -e "let s='';process.stdin.on('data',c=>s+=c).on('end',()=>console.log(JSON.parse(s).lineupsOnly))")" >> "$GITHUB_OUTPUT"
 

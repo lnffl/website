@@ -19,8 +19,10 @@ function getter({ year, league, fetchImpl = fetch, sleep = realSleep, host = HOS
   return async (q, withLeague = true) => {
     const url = `${host}/${year}/export?${q}${withLeague && league ? `&L=${league}` : ''}&JSON=1`;
     for (let i = 0; i < 8; i++) {
-      const r = await fetchImpl(url, { headers: { 'User-Agent': UA } });
-      if (r.status === 429) { await sleep(2500 * (i + 1)); continue; }
+      /* a dropped connection or a 5xx is usually MFL having a moment: wait and try again, up to the last attempt */
+      let r;
+      try { r = await fetchImpl(url, { headers: { 'User-Agent': UA } }); } catch (e) { if (i === 7) throw e; await sleep(2500 * (i + 1)); continue; }
+      if (r.status === 429 || (r.status >= 500 && i < 7)) { await sleep(2500 * (i + 1)); continue; }
       if (!r.ok) throw new Error(`MFL ${r.status}: ${q}`);
       const j = await r.json();
       /* MFL sometimes answers an error with status 200: never treat that as an empty result */

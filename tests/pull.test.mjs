@@ -128,3 +128,13 @@ test('pullPicks lists every future draft pick as [owner, year, round, original t
   assert.match(out.asof, /^\d{4}-\d\d-\d\dT/);
   assert.equal(asked[0].L, '66918');
 });
+
+test('a dropped connection or a 5xx from MFL is retried; it gives up only after repeated failures', async () => {
+  const ok = fakeMfl({ futureDraftPicks: { futureDraftPicks: { franchise: [{ id: '0001', futureDraftPick: { round: '1', year: '2027', originalPickFor: '0001' } }] } } });
+  let n = 0;
+  const flaky = async (url, o) => { n++; if (n === 1) throw new TypeError('fetch failed'); if (n === 2) return new Response('busy', { status: 503 }); return ok.fetchImpl(url, o); };
+  const out = await pullPicks({ year: 2026, league: 66918, fetchImpl: flaky, sleep: noSleep });
+  assert.deepEqual(out.picks, [['0001', 2027, 1, '0001']]);
+  assert.equal(n, 3);
+  await assert.rejects(pullPicks({ year: 2026, league: 66918, fetchImpl: async () => { throw new TypeError('fetch failed'); }, sleep: noSleep }), /fetch failed/);
+});
