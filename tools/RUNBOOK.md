@@ -41,8 +41,14 @@ Each run:
 
 ## Each off-season
 
-- New season: update `YEAR` in `tools/pull.mjs`, `Y` in `tools/push_lineups.js`, and the year in the MFL URLs here
-  and in CAP_RUNBOOK.md. Add a Hall of Fame class: `insert into hof_classes (class) values (<year>);`.
+- New season: nothing to do. From 1 March the updater looks for the new year's MFL league and uses the finished one
+  until it exists; the site itself moves to the new season once its rookie draft has been held on MFL (final standings
+  and the draft order stay up until then, with pick owners as they were when the new league opened). Auction results
+  come with the daily update. Rehearsed by `tests/rehearsal.spec.mjs`; to look at a stage yourself:
+  `python -I -X utf8 tools/rehearse.py fixtures <new folder>`.
+- A franchise with a new owner needs a year entry in `OWNER_FILL` in `build.py` (MFL hides owner names from signed-out
+  pulls, so last season's owner carries over otherwise).
+- Update the year in the MFL URLs here and in CAP_RUNBOOK.md. Add a Hall of Fame class: `insert into hof_classes (class) values (<year>);`.
 - `data/dates.json` (Important Dates) and `data/rulebook.json` (rule changes; bump `edition`/`updated`).
 - The InDesign rule book is Documents\LNFFL\rulebook\LNFFL_Rule_Book_2026.indd.
 

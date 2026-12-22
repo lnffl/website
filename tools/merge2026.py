@@ -1,6 +1,6 @@
-"""Fold a fresh MFL pull (lnffl_2026.json from tools/update2026.js) into the raw data files, then rebuild.
-Usage: python3 -I tools/merge2026.py path/to/lnffl_2026.json [path/to/lnffl_injuries_2026.json]
-The optional second file (from tools/injuries2026.js) feeds the Lineup Watch.
+"""Fold a fresh MFL pull (lnffl.json from tools/pull.mjs) into the raw data files, then rebuild.
+Usage: python3 -I tools/merge2026.py path/to/lnffl.json [path/to/lnffl_injuries.json]
+The optional second file feeds the Lineup Watch.
 Add --lineups-only (Sunday check) to take only next week's lineups, projections and injuries, leaving results untouched,
 so live scores from games in progress can never be saved as final."""
 import json, sys, os
@@ -61,7 +61,7 @@ D['weeks'] = src['weeks']
 D['draft'] = src['draft']
 D['brackets'] = {'playoffBracket': [b['meta'] for b in src['brackets'].values()]}
 new = 0
-used = json.dumps([src['weeks'], src['draft'], src['tx']])
+used = json.dumps([src['weeks'], src['draft'], src['tx'], src.get('auction')])
 for pid, v in src['players'].items():
     if pid not in d['P'] and ('"' + pid + '"' in used or pid + ',' in used or pid + '|' in used):
         d['P'][pid] = v
@@ -71,6 +71,11 @@ save('data/lnffl_mfl.json', d)
 b = load('data/raw_brackets.json'); b[y] = src['brackets']; save('data/raw_brackets.json', b)
 s = load('data/raw_standings.json'); s[y] = src['standings']; save('data/raw_standings.json', s)
 t = load('data/raw_transactions.json'); t[y] = src['tx']; save('data/raw_transactions.json', t)
+if src.get('auction'):   # [franchise, player, bid, time]: the season's line in raw_auctions.json
+    a = load('data/raw_auctions.json')
+    line = y + '#' + ';'.join(','.join(r) for r in src['auction'])
+    a['auc'] = '\n'.join([x for x in a['auc'].split('\n') if not x.startswith(y + '#')] + [line])
+    save('data/raw_auctions.json', a)
 done = sum(1 for w in src['weeks'] if any(f[1] is not None for m in w['m'] for f in m[1]))
 print(f'merged {y}: {done} weeks with scores, {len(src["tx"])} transactions, {new} new players')
 

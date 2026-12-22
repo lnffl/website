@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { YEAR, LEAGUE } from './pull.mjs';
+import { LEAGUE } from './pull.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arr = x => x == null ? [] : Array.isArray(x) ? x : [x];
@@ -90,7 +90,8 @@ async function decided() {
 async function main() {
   const file = process.argv[2] || path.join(ROOT, 'data/cap.json'), pull = process.argv[3] || path.join(ROOT, 'data/pull');
   const ledger = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { rows: [] };
-  const r = await fetch(`https://api.myfantasyleague.com/${YEAR}/export?TYPE=salaryAdjustments&L=${LEAGUE}&JSON=1`, { headers: { 'User-Agent': 'lnffl-site' } });
+  const { year } = JSON.parse(readFileSync(path.join(pull, 'lnffl.json'), 'utf8'));   // the season the pull before this used
+  const r = await fetch(`https://api.myfantasyleague.com/${year}/export?TYPE=salaryAdjustments&L=${LEAGUE}&JSON=1`, { headers: { 'User-Agent': 'lnffl-site' } });
   if (!r.ok) throw new Error(`MFL salary adjustments ${r.status}`);
   const adj = arr((await r.json()).salaryAdjustments?.salaryAdjustment);
   let dec = []; try { dec = await decided(); } catch (e) { console.log('Admin decisions not read:', e.message); }
@@ -99,14 +100,14 @@ async function main() {
   const fresh = adj.filter(a => !have.has(capId(a)));
   if (fresh.length) {
     try {
-      const players = JSON.parse(readFileSync(path.join(pull, `lnffl_${YEAR}.json`), 'utf8')).players;
-      const inj = JSON.parse(readFileSync(path.join(pull, `lnffl_injuries_${YEAR}.json`), 'utf8')).live.p;
+      const players = JSON.parse(readFileSync(path.join(pull, 'lnffl.json'), 'utf8')).players;
+      const inj = JSON.parse(readFileSync(path.join(pull, 'lnffl_injuries.json'), 'utf8')).live.p;
       if (!players || !inj) throw new Error('no player list or injury report in the pull');
       spot = mflStatus(fresh, players, inj);
     } catch (e) { spotErr = String(e.message || e).slice(0, 120); }
   }
   const out = update({ ledger, decided: dec, adj, spot, spotErr });
-  writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
+  writeFileSync(file, JSON.stringify({ ...out, year }, null, 1) + '\n');
   console.log(JSON.stringify({ rows: out.rows.length, added: out.rows.length - (ledger.rows || []).length, waiting: out.waiting, pending: out.pending.map(p => `${p.id}: ${p.why}`), status: out.status }));
 }
 

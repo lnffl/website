@@ -8,6 +8,12 @@ OUT = 'data/site.json'
 d = json.load(open(SRC))
 brackets = json.load(open(BR)) if os.path.exists(BR) else {}
 
+# MFL opens next season's league in the spring, empty. The site stays on the finished season until the new one has held
+# its rookie draft (or played a game), so the final standings and the draft order stay up until then.
+NEW = max(d['D'])
+if not any(p[3] and p[3] != '----' for u in d['D'][NEW].get('draft') or [] for p in u) and not any(f[1] is not None for w in d['D'][NEW]['weeks'] for m in w['m'] for f in m[1]):
+    del d['D'][NEW]
+
 # --- franchise slot mapping for the pre-2014 leagues (different MFL league ids) ---
 MAP = {
     '2009': {'0001': '0004', '0002': '0008', '0003': '0003', '0004': '0005', '0005': '0007',
@@ -183,6 +189,8 @@ players = {pid: v for pid, v in d['P'].items()}
 mfl_standings = {}
 if os.path.exists('data/raw_standings.json'):
     for y, rows in json.load(open('data/raw_standings.json')).items():
+        if y not in d['D']:
+            continue
         keep = {fmap(y, f['id']) for f in d['D'][y]['league']['franchises'] if f['name'].strip().upper().replace('THE ', '') not in ('AFC', 'NFC')}
         mfl_standings[y] = [[fmap(y, r[0]), r[1], r[2], r[3]] for r in rows if fmap(y, r[0]) in keep]
 
@@ -250,5 +258,5 @@ if os.path.exists('data/raw_watch.json'):
              'inj': status, 'byes': inj.get('byes', {}), 'live_ts': inj.get('live', {}).get('ts'), 'pulled': (rw.get('inj') or {}).get('pulled')}
 RULES = json.load(open('data/raw_rules.json')) if os.path.exists('data/raw_rules.json') else {}
 json.dump({'watch': watch, 'rules': RULES, 'seasons': seasons, 'games': games, 'pweeks': pweeks, 'franchises': franchise_meta,
-           'players': players, 'drafts': drafts, 'auctions': auctions, 'optimal': optimal, 'mflStandings': mfl_standings, 'probowl': probowl, 'schedule': schedule, 'transactions': json.load(open('data/raw_transactions.json')) if os.path.exists('data/raw_transactions.json') else {}}, open(OUT, 'w'), separators=(',', ':'))
+           'players': players, 'drafts': drafts, 'auctions': auctions, 'optimal': optimal, 'mflStandings': mfl_standings, 'probowl': probowl, 'schedule': schedule, 'transactions': {y: t for y, t in json.load(open('data/raw_transactions.json')).items() if y in d['D']} if os.path.exists('data/raw_transactions.json') else {}}, open(OUT, 'w'), separators=(',', ':'))
 print('games', len(games), 'pweeks', len(pweeks), 'players', len(players), 'size', os.path.getsize(OUT))

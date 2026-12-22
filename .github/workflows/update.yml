@@ -85,7 +85,7 @@ jobs:
 
       - name: Merge
         run: |
-          python -I -X utf8 tools/merge2026.py data/pull/lnffl_2026.json data/pull/lnffl_injuries_2026.json \
+          python -I -X utf8 tools/merge2026.py data/pull/lnffl.json data/pull/lnffl_injuries.json \
             ${{ steps.pull.outputs.lineups_only == 'true' && '--lineups-only' || '' }}
 
       - name: Build

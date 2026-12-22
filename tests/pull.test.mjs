@@ -36,6 +36,7 @@ const TABLE = {
   transactions: { transactions: { transaction: [{ type: 'TRADE', timestamp: '5', franchise: '0001', franchise2: '0002', franchise1_gave_up: 'a,', franchise2_gave_up: 'b,' },
                                                 { type: 'FREE_AGENT', timestamp: '6', franchise: '0001', transaction: '|1,' }, { type: 'LOCK', timestamp: '7' }] } },
   players: { players: { player: [{ id: '10700', name: 'Allen, Josh', position: 'QB', team: 'BUF' }] } },
+  auctionResults: { auctionResults: {} },
   schedule: { schedule: { weeklySchedule: [{ week: '1', matchup: [] }, { week: '2', matchup: { franchise: [{ id: '0002', isHome: '0' }, { id: '0001', isHome: '1' }] } }] } },
   rosters: { rosters: { franchise: [{ id: '0001', player: [{ id: '10700' }, { id: '11244' }] }, { id: '0002', player: { id: '12437' } }] } },
 };

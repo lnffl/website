@@ -23,13 +23,13 @@ function isUnplayed(wr) {
 if (typeof module !== 'undefined') module.exports = { lineupsFromWeek: lineupsFromWeek, isUnplayed: isUnplayed };
 
 if (typeof document !== 'undefined') (async function () {
-  var Y = 2026, L = 66918, sleep = function (t) { return new Promise(function (r) { setTimeout(r, t); }); };
+  var Y = location.pathname.split('/')[1], L = 66918, sleep = function (t) { return new Promise(function (r) { setTimeout(r, t); }); };
   var get = async function (q) { for (var i = 0; i < 8; i++) { var r = await fetch('/' + Y + '/export?' + q + '&L=' + L + '&JSON=1&_=' + Date.now(), { cache: 'no-store' }); if (r.status === 429) { await sleep(2500 * (i + 1)); continue; } var j = await r.json(); await sleep(600); return j; } throw new Error('rate limited: ' + q); };
   var lg = (await get('TYPE=league')).league;
   for (var w = 1; w <= +lg.endWeek; w++) {
     var wr = (await get('TYPE=weeklyResults&W=' + w)).weeklyResults || {};
     if (!isUnplayed(wr)) continue;
-    var out = { season: Y, week: w, lineups: lineupsFromWeek(wr) };
+    var out = { season: +Y, week: w, lineups: lineupsFromWeek(wr) };
     var text = JSON.stringify(out);
     try { await navigator.clipboard.writeText(text); } catch (e) { /* the returned text can be copied instead */ }
     var n = Object.keys(out.lineups).length, set = Object.values(out.lineups).filter(function (v) { return v[0].length; }).length;

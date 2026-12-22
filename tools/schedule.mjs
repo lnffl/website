@@ -13,7 +13,10 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const YEAR = 2026;
+/* the season a date belongs to: MFL's new league opens in the spring, so last year's runs until the end of February */
+export function seasonYear(sec) { const d = new Date(sec * 1000); return d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0); }
+
+const YEAR = seasonYear(Date.now() / 1000);
 const DAY = 1440;
 const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23',
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });

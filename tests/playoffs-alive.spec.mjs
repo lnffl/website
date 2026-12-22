@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openSite } from './helpers/site.mjs';
+import { readFileSync } from 'node:fs';
 
 /* once the playoffs start, no section may give a chance to a team that has been knocked out. The results are read from
    the scores themselves, so this holds in any week (the final's loser did win a conference, so doesn't count here). */
@@ -41,5 +42,30 @@ test('Playoff Picture shows each playoff round so far with its scores, not the w
       rounds.forEach((gs, i) => gs.forEach((g, j) => { assert.deepEqual(got[i].games[j].t, g.t); assert.equal(got[i].games[j].w, g.w); assert.deepEqual(got[i].games[j].s, g.s || []); }));
     }
     assert.deepEqual(p.errors, []);
+  } finally { await p.close2(); }
+});
+
+test('once the playoffs start, the Playoff Picture says how far each team got instead of 100% and 0% odds', async t => {
+  const p = await openSite({ hash: 'live-picture' });
+  try {
+    if (!await started(p)) return t.skip('no playoff games yet');
+    const text = await p.$eval('#app', e => e.innerText);
+    assert.doesNotMatch(text, /in the hunt|playoff odds/i);
+    assert.match(text, /missed the playoffs/i);
+    const { out, alive } = await knockedOut(p);
+    const status = await p.$$eval('#app [data-status]', xs => Object.fromEntries(xs.map(x => [x.dataset.status, x.textContent])));
+    for (const f of out) assert.match(status[f], /^Out in (wild card round|divisional round|conference final)$/);
+    for (const f of alive) assert.doesNotMatch(status[f], /^Out in/);
+    assert.equal(Object.keys(status).length, 14);
+  } finally { await p.close2(); }
+});
+
+test('"Third time lucky?" is only said of a team that has lost exactly two Larkybowls', async () => {
+  const src = readFileSync(new URL('../template.html', import.meta.url), 'utf8');
+  assert.match(src, /lost === 2 \? \['Third time lucky\?'\]/);
+  const p = await openSite({ hash: 'live-preview' });
+  try {
+    const text = await p.$eval('#app', e => e.innerText);
+    for (const m of text.matchAll(/are 0-(\d+) in Larkybowls\. Third time lucky/g)) assert.equal(m[1], '2');
   } finally { await p.close2(); }
 });
