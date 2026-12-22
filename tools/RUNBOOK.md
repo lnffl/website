@@ -12,6 +12,8 @@ NFL schedule MFL publishes):
 - NFL weeks 1-18: Tuesday 08:00 (results), Thursday 17:00 (stat corrections), and lineup checks on every game day,
   hourly until that day's last kickoff: Sundays from 12:30 on the half hour, other days from 18:00 (or two hours
   before an earlier kickoff, such as Thanksgiving);
+- GitHub often starts these late or skips one, so the next wake-up (asked for twice an hour) catches up on any planned
+  time that has passed since the last "data: MFL update" commit;
 - whenever a site change is pushed to `main`, and from the Run workflow button on GitHub.
 
 Each run:

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dueReasons, seasonKickoffs } from '../tools/schedule.mjs';
+import { dueReasons, dueSince, lastUpdate, seasonKickoffs } from '../tools/schedule.mjs';
 
 const at = (y, mo, d, h, mi = 0) => Date.UTC(y, mo - 1, d, h, mi) / 1000;   // UTC
 /* a cut-down 2026 season. Sept is BST (UK = UTC+1), Nov/Dec/Jan are GMT (UK = UTC). */
@@ -69,4 +69,31 @@ test('seasonKickoffs keeps weeks 1 to 18 from the MFL full schedule', () => {
     { week: '19', matchup: [{ kickoff: '400' }] },
   ] } };
   assert.deepEqual(seasonKickoffs(j), [100, 200, 300]);
+});
+
+/* GitHub often starts scheduled runs hours late or skips them, so a wake-up catches up on anything planned since the last update */
+const since = (last, now) => dueSince({ last, now, kickoffs: kicks });
+
+test('a late wake-up catches up on the update it missed', () => {
+  assert.deepEqual(since(at(2026, 12, 21, 1, 31), at(2026, 12, 21, 16, 43)), ['daily']);      // Mon 21 Dec: woke at 16:43
+  assert.deepEqual(since(at(2026, 12, 21, 23, 30), at(2026, 12, 22, 11, 40)), ['lineups', 'results']); // Tue 22 Dec: 08:00 missed
+  assert.deepEqual(since(at(2026, 9, 14, 20, 0), at(2026, 9, 15, 9, 0)), ['results']);        // 08:00 BST, woke at 10:00 BST
+});
+
+test('nothing runs twice: once an update has gone through, the next wake-up waits for the next planned time', () => {
+  assert.deepEqual(since(at(2026, 12, 21, 16, 46), at(2026, 12, 21, 17, 7)), []);
+  assert.deepEqual(since(at(2026, 12, 22, 8, 10), at(2026, 12, 22, 14, 37)), []);
+  assert.deepEqual(since(at(2026, 12, 22, 8, 10), at(2026, 12, 22, 15, 7)), ['daily']);
+});
+
+test('if the last update is unknown, only the past hour counts', () => {
+  assert.deepEqual(since(null, at(2027, 3, 3, 15, 37)), ['daily']);
+  assert.deepEqual(since(null, at(2027, 3, 3, 16, 7)), []);
+});
+
+test('lastUpdate is the time of the newest "data: MFL update" commit', () => {
+  const c = (message, date) => ({ commit: { message, committer: { date } } });
+  assert.equal(lastUpdate([c('Fix a note in the data', '2026-12-22T09:00:00Z'), c('data: MFL update 2026-12-21 23:30 UTC [skip ci]', '2026-12-21T23:30:23Z'),
+    c('data: MFL update 2026-12-21 01:31 UTC [skip ci]', '2026-12-21T01:31:23Z')]), Date.UTC(2026, 11, 21, 23, 30, 23) / 1000);
+  assert.equal(lastUpdate([]), null);
 });
