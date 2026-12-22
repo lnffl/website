@@ -45,11 +45,11 @@ test('the current bracket reseeds after the wildcard round, on the Brackets page
     if (r.skip) return;
     assert.deepEqual(r.got, r.want);
     await p.evaluate(() => { location.hash = 'betting-week'; }); await p.waitForTimeout(200);
-    const text = await p.evaluate(() => document.querySelector('#app').innerText);
-    for (const line of r.want) for (const pair of line.split(': ').slice(1)) {
-      const [a, b] = await p.evaluate(pr => pr.split(' v ').map(f => F[f][CUR].name), pair);
-      assert.ok(text.includes(a) && text.includes(b), `${a} v ${b} missing from This Week`);
-    }
+    /* This Week prices the bracket's next games: those with both teams known and no result yet */
+    const { open, shown } = await p.evaluate(() => { const st = bracketState();
+      return { open: [...['AFC', 'NFC'].flatMap(c => st.conf[c].rounds.flat()), st.fin].filter(g => g.h && g.a && !g.w).flatMap(g => [g.h, g.a]).sort(),
+        shown: [...document.querySelectorAll('.bkgame a[href^="#team-"]')].map(x => x.getAttribute('href').slice(6, 10)).sort() }; });
+    assert.deepEqual(shown, open);
     assert.deepEqual(p.errors, []);
   } finally { await p.close2(); }
 });
