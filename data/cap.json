@@ -1,5 +1,5 @@
 {
- "checked": 1797968222,
+ "checked": 1798054956,
  "rows": [
   {
    "id": "s002",
@@ -3087,10 +3087,86 @@
    "src": "mfl",
    "mflId": "7",
    "contract": "Standard"
+  },
+  {
+   "id": "m1798034400-0",
+   "fid": "0004",
+   "player": "Darren Waller",
+   "pos": "TE",
+   "nfl": "CAR",
+   "salary": 0.8,
+   "years": 1,
+   "amount": 0.2,
+   "ts": 1798034400,
+   "src": "mfl",
+   "mflId": "0",
+   "contract": "Standard"
+  },
+  {
+   "id": "m1798034400-1",
+   "fid": "0004",
+   "player": "Mason Rudolph",
+   "pos": "QB",
+   "nfl": "PIT",
+   "salary": 27,
+   "years": 1,
+   "amount": 6.75,
+   "ts": 1798034400,
+   "src": "mfl",
+   "mflId": "1",
+   "contract": "Standard"
+  },
+  {
+   "id": "m1798034400-2",
+   "fid": "0004",
+   "player": "Jameis Winston",
+   "pos": "QB",
+   "nfl": "NYG",
+   "salary": 145,
+   "years": 1,
+   "amount": 36.25,
+   "ts": 1798034400,
+   "src": "mfl",
+   "mflId": "2",
+   "contract": "Standard"
+  },
+  {
+   "id": "m1798034400-3",
+   "fid": "0006",
+   "player": "Mason Rudolph",
+   "pos": "QB",
+   "nfl": "PIT",
+   "salary": 25,
+   "years": 1,
+   "amount": 6.25,
+   "ts": 1798034400,
+   "src": "mfl",
+   "mflId": "3",
+   "contract": "Standard"
+  },
+  {
+   "id": "m1798034400-4",
+   "fid": "0006",
+   "player": "Sione Vaki",
+   "pos": "RB",
+   "nfl": "DET",
+   "salary": 51,
+   "years": 1,
+   "amount": 12.75,
+   "ts": 1798034400,
+   "src": "mfl",
+   "mflId": "4",
+   "contract": "Standard"
   }
  ],
- "waiting": [],
+ "waiting": [
+  "m1798034400-0",
+  "m1798034400-1",
+  "m1798034400-2",
+  "m1798034400-3",
+  "m1798034400-4"
+ ],
  "pending": [],
- "status": null,
+ "status": "ok",
  "year": 2026
 }
