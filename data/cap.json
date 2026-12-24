@@ -1,5 +1,5 @@
 {
- "checked": 1798054956,
+ "checked": 1798144517,
  "rows": [
   {
    "id": "s002",
@@ -3167,6 +3167,6 @@
   "m1798034400-4"
  ],
  "pending": [],
- "status": "ok",
+ "status": null,
  "year": 2026
 }
