@@ -1,5 +1,5 @@
 {
- "checked": 1798566851,
+ "checked": 1798658746,
  "rows": [
   {
    "id": "s002",
@@ -3157,10 +3157,26 @@
    "src": "mfl",
    "mflId": "4",
    "contract": "Standard"
+  },
+  {
+   "id": "m1798639200-0",
+   "fid": "0006",
+   "player": "Isaac TeSlaa",
+   "pos": "WR",
+   "nfl": "DET",
+   "salary": 51,
+   "years": 1,
+   "amount": 12.75,
+   "ts": 1798639200,
+   "src": "mfl",
+   "mflId": "0",
+   "contract": "Standard"
   }
  ],
- "waiting": [],
+ "waiting": [
+  "m1798639200-0"
+ ],
  "pending": [],
- "status": null,
+ "status": "ok",
  "year": 2026
 }
